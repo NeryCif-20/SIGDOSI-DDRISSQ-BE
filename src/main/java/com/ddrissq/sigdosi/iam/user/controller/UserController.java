@@ -42,22 +42,6 @@ public class UserController {
         return ResponseEntity.status(HttpStatus.OK).body(response);
     }
 
-    @PatchMapping(path = "/{id}/role")
-    public ResponseEntity<UserResponse> updateRole(
-            @PathVariable UUID id,
-            @RequestBody @Valid UserRoleUpdateRequest request) {
-        UserResponse response = service.updateRole(id, request);
-        return ResponseEntity.status(HttpStatus.OK).body(response);
-    }
-
-    @PatchMapping(path = "/{id}/status")
-    public ResponseEntity<UserResponse> updateStatus(
-            @PathVariable UUID id,
-            @RequestBody @Valid UserStatusUpdateRequest request) {
-        UserResponse response = service.updateStatus(id, request);
-        return ResponseEntity.status(HttpStatus.OK).body(response);
-    }
-
     @GetMapping
     public ResponseEntity<Page<UserResponse>> getAll(
             UserSearchRequest request,
@@ -74,7 +58,7 @@ public class UserController {
 
     @PatchMapping(path = "/me")
     public ResponseEntity<UserResponse> update(
-            @RequestBody @Valid UserUpdateRequest request) {
+            @RequestBody @Valid UserProfileUpdateRequest request) {
         UserResponse response = service.update(request);
         return ResponseEntity.status(HttpStatus.OK).body(response);
     }

@@ -71,38 +71,16 @@ public class UserServiceImpl implements UserService {
     @Override
     public UserResponse update(UUID id, UserUpdateRequest request) {
         User user = getByIdOrThrow(id);
-        String email = ValueResolver.resolve(
-                request.email(), user.getEmail());
-        validateEmail(email, id);
-        String cui = ValueResolver.resolve(
-                request.cui(), user.getProfile().getCui());
-        validateCui(cui, id);
-        String phoneNumber = ValueResolver.resolve(
-                request.phoneNumber(), user.getProfile().getPhoneNumber());
-        validatePhoneNumber(phoneNumber, id);
-        mapper.updateUser(request, user);
-        return mapper.toResponse(user);
-    }
-
-    @Override
-    public UserResponse updateRole(UUID id, UserRoleUpdateRequest request) {
-        User user = getByIdOrThrow(id);
         Role role = ValueResolver.resolveByKey(
                 request.role(),
                 user.getRole(),
                 Role::getId,
                 roleService::getByIdOrThrow);
         user.setRole(role);
-        return mapper.toResponse(user);
-    }
-
-    @Override
-    public UserResponse updateStatus(UUID id, UserStatusUpdateRequest request) {
-        User user = getByIdOrThrow(id);
-        UserStatus currentStatus = user.getStatus();
         UserStatus newStatus = request.status();
+        UserStatus currentStatus = user.getStatus();
         boolean involvesPendingStatus = currentStatus == UserStatus.PENDING
-                        || newStatus == UserStatus.PENDING;
+                || (newStatus == UserStatus.PENDING);
         if (involvesPendingStatus) {
             throw new BusinessRuleException(
                     UserErrorDescriptor.STATUS_NOT_ALLOWED,
@@ -110,7 +88,7 @@ public class UserServiceImpl implements UserService {
                     newStatus);
         }
         user.setStatus(newStatus);
-        return mapper.toResponse(user);
+        return updateUser(user, request);
     }
 
     @Override
@@ -135,9 +113,10 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public UserResponse update(UserUpdateRequest request) {
+    public UserResponse update(UserProfileUpdateRequest request) {
         UUID id = currentUserProvider.getUserId();
-        return update(id, request);
+        User user = getByIdOrThrow(id);
+        return updateUser(user, request);
     }
 
     @Override
@@ -225,6 +204,27 @@ public class UserServiceImpl implements UserService {
             throw new ResourceAlreadyExistsException(
                     UserErrorDescriptor.PHONE_NUMBER_ALREADY_EXISTS);
         }
+    }
+
+    private UserResponse updateUser(User user, UserUpdateData request) {
+        UUID id = user.getId();
+        String email = ValueResolver.resolve(
+                request.email(),
+                user.getEmail()
+        );
+        validateEmail(email, id);
+        String cui = ValueResolver.resolve(
+                request.cui(),
+                user.getProfile().getCui()
+        );
+        validateCui(cui, id);
+        String phoneNumber = ValueResolver.resolve(
+                request.phoneNumber(),
+                user.getProfile().getPhoneNumber()
+        );
+        validatePhoneNumber(phoneNumber, id);
+        mapper.update(request, user);
+        return mapper.toResponse(user);
     }
 
 }

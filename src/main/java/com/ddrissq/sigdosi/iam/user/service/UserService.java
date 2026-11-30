@@ -12,11 +12,9 @@ public interface UserService {
     UserResponse get(UUID id);
     UserResponse create(UserCreateRequest request);
     UserResponse update(UUID id, UserUpdateRequest request);
-    UserResponse updateRole(UUID id, UserRoleUpdateRequest request);
-    UserResponse updateStatus(UUID id, UserStatusUpdateRequest request);
     Page<UserResponse> getAll(UserSearchRequest request, Pageable pageable);
     UserResponse get();
-    UserResponse update(UserUpdateRequest request);
+    UserResponse update(UserProfileUpdateRequest request);
     void updatePassword(UserPasswordUpdateRequest request);
     UserResponse updateAvatar(UserAvatarUpdateRequest request);
     User getByIdOrThrow(UUID id);

@@ -8,6 +8,8 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.Builder;
 
+import java.util.UUID;
+
 @Builder
 public record UserUpdateRequest(
         @NullableNotBlank
@@ -24,6 +26,7 @@ public record UserUpdateRequest(
         @Size(min = 1, max = 50, message = ValidationError.SIZE)
         String lastName,
         @Pattern(regexp = "^\\d{8}$", message = ValidationError.PHONE_NUMBER_PATTERN)
-        String phoneNumber
-) {
+        String phoneNumber,
+        UUID role
+) implements UserUpdateData {
 }

@@ -1,0 +1,18 @@
+package com.ddrissq.sigdosi.iam.user.mapper;
+
+import org.mapstruct.Mapping;
+
+import java.lang.annotation.*;
+
+@Documented
+@Retention(value = RetentionPolicy.CLASS)
+@Target(value = ElementType.METHOD)
+@Mapping(target = "role", ignore = true)
+@Mapping(target = "status", ignore = true)
+@Mapping(target = "passwordHash", ignore = true)
+@Mapping(target = "profile.cui", source = "cui")
+@Mapping(target = "profile.firstName", source = "firstName", qualifiedByName = "capitalize")
+@Mapping(target = "profile.lastName", source = "lastName", qualifiedByName = "capitalize")
+@Mapping(target = "profile.phoneNumber", source = "phoneNumber")
+public @interface UserUpdateMappings {
+}

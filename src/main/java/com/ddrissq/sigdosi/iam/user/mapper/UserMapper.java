@@ -3,9 +3,7 @@ package com.ddrissq.sigdosi.iam.user.mapper;
 import com.ddrissq.sigdosi.common.mapping.annotation.IgnoreBaseFields;
 import com.ddrissq.sigdosi.common.mapping.util.StringFunctions;
 import com.ddrissq.sigdosi.iam.role.controller.RoleController;
-import com.ddrissq.sigdosi.iam.user.dto.UserCreateRequest;
-import com.ddrissq.sigdosi.iam.user.dto.UserResponse;
-import com.ddrissq.sigdosi.iam.user.dto.UserUpdateRequest;
+import com.ddrissq.sigdosi.iam.user.dto.*;
 import com.ddrissq.sigdosi.iam.user.model.User;
 import com.ddrissq.sigdosi.iam.user.model.UserProfile;
 import org.mapstruct.*;
@@ -33,13 +31,19 @@ public interface UserMapper {
 
     @BeanMapping(nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
     @IgnoreBaseFields
-    @Mapping(target = "role", ignore = true)
-    @Mapping(target = "passwordHash", ignore = true)
-    @Mapping(target = "email", source = "email", qualifiedByName = "toLowerCase")
-    @Mapping(target = "profile.cui", source = "cui")
-    @Mapping(target = "profile.firstName", source = "firstName", qualifiedByName = "capitalize")
-    @Mapping(target = "profile.lastName", source = "lastName", qualifiedByName = "capitalize")
-    @Mapping(target = "profile.phoneNumber", source = "phoneNumber")
+    @UserUpdateMappings
     void updateUser(UserUpdateRequest request, @MappingTarget User user);
+
+    @BeanMapping(nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
+    @IgnoreBaseFields
+    @UserUpdateMappings
+    void updateProfile(UserProfileUpdateRequest request, @MappingTarget User user);
+
+    default void update(UserUpdateData data, User user) {
+        switch (data) {
+            case UserUpdateRequest request -> updateUser(request, user);
+            case UserProfileUpdateRequest request -> updateProfile(request, user);
+        }
+    }
 
 }
