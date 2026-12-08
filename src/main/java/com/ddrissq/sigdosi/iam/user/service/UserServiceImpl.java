@@ -80,7 +80,7 @@ public class UserServiceImpl implements UserService {
         UserStatus newStatus = request.status();
         UserStatus currentStatus = user.getStatus();
         boolean involvesPendingStatus = currentStatus == UserStatus.PENDING
-                || (newStatus == UserStatus.PENDING);
+                || newStatus == UserStatus.PENDING;
         if (involvesPendingStatus) {
             throw new BusinessRuleException(
                     UserErrorDescriptor.STATUS_NOT_ALLOWED,
@@ -133,6 +133,20 @@ public class UserServiceImpl implements UserService {
         if (oldAvatar != null) {
             eventPublisher.publishEvent(StorageDeletedEvent.builder()
                     .path(oldAvatar)
+                    .build());
+        }
+        return mapper.toResponse(user);
+    }
+
+    @Override
+    public UserResponse deleteAvatar() {
+        UUID id = currentUserProvider.getUserId();
+        User user = getByIdOrThrow(id);
+        String avatar = user.getProfile().getAvatar();
+        user.getProfile().setAvatar(null);
+        if (avatar != null) {
+            eventPublisher.publishEvent(StorageDeletedEvent.builder()
+                    .path(avatar)
                     .build());
         }
         return mapper.toResponse(user);

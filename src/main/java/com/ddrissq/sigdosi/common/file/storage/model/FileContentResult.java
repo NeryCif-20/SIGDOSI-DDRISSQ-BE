@@ -5,8 +5,10 @@ import org.springframework.core.io.Resource;
 import org.springframework.http.MediaType;
 
 @Builder
-public record FileLoadResult(
+public record FileContentResult(
         Resource resource,
-        MediaType contentType
+        MediaType contentType,
+        long contentLength,
+        FileDisposition disposition
 ) {
 }

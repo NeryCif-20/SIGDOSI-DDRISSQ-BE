@@ -1,26 +1,16 @@
 package com.ddrissq.sigdosi.iam.auth.configuration;
 
+import com.ddrissq.sigdosi.configuration.ApplicationProperties;
 import org.springframework.boot.context.properties.ConfigurationProperties;
-
-import java.time.Duration;
 
 @ConfigurationProperties(prefix = "auth")
 public record AuthProperties(
-    PersistentTokenProperties flowToken,
-    PersistentTokenProperties passwordToken,
-    PersistentTokenProperties refreshToken,
-    TokenProperties accessToken
+    ApplicationProperties.PersistentTokenProperties flowToken,
+    ApplicationProperties.PersistentTokenProperties passwordToken,
+    ApplicationProperties.PersistentTokenProperties refreshToken,
+    ApplicationProperties.TokenProperties accessToken
 ) {
 
-    public record TokenProperties(
-            Duration timeToLive
-    ) {
-    }
 
-    public record PersistentTokenProperties(
-            Duration timeToLive,
-            String cleanup
-    ) {
-    }
 
 }

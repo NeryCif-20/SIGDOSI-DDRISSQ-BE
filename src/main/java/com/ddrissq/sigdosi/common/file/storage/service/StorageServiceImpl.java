@@ -1,16 +1,19 @@
 package com.ddrissq.sigdosi.common.file.storage.service;
 
 import com.ddrissq.sigdosi.common.exception.ResourceNotFoundException;
+import com.ddrissq.sigdosi.common.file.configuration.FileProperties;
 import com.ddrissq.sigdosi.common.file.storage.configuration.LocalStorageProperties;
+import com.ddrissq.sigdosi.common.file.storage.dto.FileAccessRequest;
+import com.ddrissq.sigdosi.common.file.storage.dto.FileAccessResponse;
 import com.ddrissq.sigdosi.common.file.storage.error.StorageErrorDescriptor;
 import com.ddrissq.sigdosi.common.file.storage.exception.InternalStorageException;
 import com.ddrissq.sigdosi.common.file.storage.exception.StorageOperationException;
-import com.ddrissq.sigdosi.common.file.storage.model.FileLoadResult;
-import com.ddrissq.sigdosi.common.file.storage.model.StorageDeletedEvent;
-import com.ddrissq.sigdosi.common.file.storage.model.StorageDirectoryDeletedEvent;
-import com.ddrissq.sigdosi.common.file.storage.model.StoragePath;
+import com.ddrissq.sigdosi.common.file.storage.model.*;
+import com.ddrissq.sigdosi.common.file.storage.repository.FileTokenRepository;
 import com.ddrissq.sigdosi.common.file.util.FileAnalyzer;
+import com.ddrissq.sigdosi.common.hash.service.HashService;
 import com.ddrissq.sigdosi.common.util.UuidGenerator;
+import com.ddrissq.sigdosi.iam.security.securetoken.service.SecureTokenService;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -22,6 +25,7 @@ import org.springframework.http.MediaType;
 import org.springframework.resilience.annotation.Retryable;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 import org.springframework.util.FileSystemUtils;
@@ -31,6 +35,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -41,6 +46,9 @@ import java.util.List;
 public class StorageServiceImpl implements StorageService {
 
     private final LocalStorageProperties props;
+    private final FileTokenRepository repository;
+    private final SecureTokenService tokenService;
+    private final HashService hashService;
 
     @PostConstruct
     public void init() {
@@ -123,9 +131,61 @@ public class StorageServiceImpl implements StorageService {
         }
     }
 
-    public FileLoadResult load(String path) {
-        Path file = getPath().resolve(path)
-                .normalize();
+    @Transactional
+    @Override
+    public FileAccessResponse access(FileAccessRequest request, FileDisposition disposition) {
+        Resource resource = loadResource(request.path());
+        try {
+            FileMetadata metadata = getMetadata(resource);
+            String token = tokenService.generate(32);
+            String tokenHash = hashService.digestHex(token, "SHA-256");
+            Instant expiresAt = Instant.now().plus(
+                    props.fileToken().timeToLive());
+            FileToken fileToken = FileToken.builder()
+                    .tokenHash(tokenHash)
+                    .path(request.path())
+                    .disposition(disposition)
+                    .expiresAt(expiresAt)
+                    .build();
+            repository.save(fileToken);
+            return FileAccessResponse.builder()
+                    .url(token)
+                    .type(FileProperties.StorageProperties.StorageType.LOCAL)
+                    .contentType(metadata.contentType())
+                    .filename(metadata.filename())
+                    .contentLength(metadata.contentLength())
+                    .build();
+        } catch (IOException | MimeTypeException ex) {
+            throw new StorageOperationException(
+                    StorageErrorDescriptor.LOAD_FAILED);
+        }
+
+    }
+
+    @Transactional
+    public FileContentResult content(String token) {
+        String tokenHash = hashService.digestHex(token, "SHA-256");
+        FileToken fileToken = repository.findValidByTokenHash(tokenHash)
+                .orElseThrow(() -> new StorageOperationException(
+                        StorageErrorDescriptor.LOAD_FAILED));
+        Resource resource = loadResource(fileToken.getPath());
+        try {
+            FileMetadata metadata = getMetadata(resource);
+            return FileContentResult.builder()
+                    .resource(resource)
+                    .contentType(metadata.contentType())
+                    .contentLength(metadata.contentLength())
+                    .disposition(fileToken.getDisposition())
+                    .disposition(FileDisposition.ATTACHMENT)
+                    .build();
+        } catch (IOException | MimeTypeException ex) {
+            throw new StorageOperationException(
+                    StorageErrorDescriptor.LOAD_FAILED);
+        }
+    }
+
+    private Resource loadResource(String path) {
+        Path file = getPath().resolve(path).normalize();
         Resource resource = new FileSystemResource(file);
         if (!resource.exists()) {
             throw new ResourceNotFoundException(
@@ -135,16 +195,18 @@ public class StorageServiceImpl implements StorageService {
             throw new StorageOperationException(
                     StorageErrorDescriptor.LOAD_FAILED);
         }
-        try {
-            MediaType contentType = MediaType.parseMediaType(FileAnalyzer.getMimeType(resource));
-            return FileLoadResult.builder()
-                    .resource(resource)
-                    .contentType(contentType)
-                    .build();
-        } catch (IOException | MimeTypeException ex) {
-            throw new StorageOperationException(
-                    StorageErrorDescriptor.LOAD_FAILED);
-        }
+        return resource;
+    }
+
+    private FileMetadata getMetadata(Resource resource)
+            throws IOException, MimeTypeException {
+        MediaType contentType = MediaType.parseMediaType(
+                FileAnalyzer.getMimeType(resource));
+        return FileMetadata.builder()
+                .contentType(contentType)
+                .contentLength(resource.contentLength())
+                .filename(resource.getFilename())
+                .build();
     }
 
     private Path getPath() {

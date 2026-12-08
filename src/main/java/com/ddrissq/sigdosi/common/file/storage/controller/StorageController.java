@@ -1,39 +1,29 @@
 package com.ddrissq.sigdosi.common.file.storage.controller;
 
-import com.ddrissq.sigdosi.common.file.storage.model.FileLoadResult;
-import com.ddrissq.sigdosi.common.file.storage.service.StorageServiceImpl;
+import com.ddrissq.sigdosi.common.file.storage.dto.FileAccessRequest;
+import com.ddrissq.sigdosi.common.file.storage.dto.FileAccessResponse;
+import com.ddrissq.sigdosi.common.file.storage.model.FileDisposition;
+import com.ddrissq.sigdosi.common.file.storage.service.StorageService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.core.io.Resource;
-import org.springframework.http.ContentDisposition;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 @RequiredArgsConstructor
-@ConditionalOnProperty(name = "app.files.storage.type", havingValue = "local")
 @RequestMapping(path = "/v1/files")
 @RestController
 public class StorageController {
 
-    private final StorageServiceImpl storage;
+    private final StorageService service;
 
-    @GetMapping(path = "/{path}")
-    public ResponseEntity<Resource> load(
-            @PathVariable String path) {
-        FileLoadResult result = storage.load(path);
-        String content = ContentDisposition
-                .inline()
-                .filename(path)
-                .build().toString();
+    @PostMapping
+    public ResponseEntity<FileAccessResponse> access(
+            @RequestParam(defaultValue = "INLINE") FileDisposition disposition,
+            @RequestBody @Valid FileAccessRequest request) {
+        FileAccessResponse response = service.access(request, disposition);
         return ResponseEntity.status(HttpStatus.OK)
-                .contentType(result.contentType())
-                .header(HttpHeaders.CONTENT_DISPOSITION, content)
-                .body(result.resource());
+                .body(response);
     }
 
 }

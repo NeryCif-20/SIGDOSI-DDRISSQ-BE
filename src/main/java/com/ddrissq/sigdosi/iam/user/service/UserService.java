@@ -17,6 +17,7 @@ public interface UserService {
     UserResponse update(UserProfileUpdateRequest request);
     void updatePassword(UserPasswordUpdateRequest request);
     UserResponse updateAvatar(UserAvatarUpdateRequest request);
+    UserResponse deleteAvatar();
     User getByIdOrThrow(UUID id);
     User getByEmailOrThrow(String email);
 

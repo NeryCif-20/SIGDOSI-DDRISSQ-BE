@@ -70,6 +70,12 @@ public class UserController {
         return ResponseEntity.status(HttpStatus.OK).body(response);
     }
 
+    @DeleteMapping(path = "/me/avatar")
+    public ResponseEntity<UserResponse> deleteAvatar() {
+        UserResponse response = service.deleteAvatar();
+        return ResponseEntity.status(HttpStatus.OK).body(response);
+    }
+
     @PatchMapping(path = "/me/password")
     public ResponseEntity<Void> updatePassword(
             @RequestBody @Valid UserPasswordUpdateRequest request) {

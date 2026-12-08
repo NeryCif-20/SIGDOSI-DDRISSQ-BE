@@ -1,9 +1,13 @@
 package com.ddrissq.sigdosi.common.file.storage.service;
 
+import com.ddrissq.sigdosi.common.file.configuration.FileProperties;
 import com.ddrissq.sigdosi.common.file.storage.configuration.S3StorageProperties;
+import com.ddrissq.sigdosi.common.file.storage.dto.FileAccessRequest;
+import com.ddrissq.sigdosi.common.file.storage.dto.FileAccessResponse;
 import com.ddrissq.sigdosi.common.file.storage.error.StorageErrorDescriptor;
 import com.ddrissq.sigdosi.common.file.storage.exception.InternalStorageException;
 import com.ddrissq.sigdosi.common.file.storage.exception.StorageOperationException;
+import com.ddrissq.sigdosi.common.file.storage.model.FileDisposition;
 import com.ddrissq.sigdosi.common.file.storage.model.StorageDeletedEvent;
 import com.ddrissq.sigdosi.common.file.storage.model.StorageDirectoryDeletedEvent;
 import com.ddrissq.sigdosi.common.file.storage.model.StoragePath;
@@ -13,6 +17,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.tika.mime.MimeTypeException;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.MediaType;
 import org.springframework.resilience.annotation.Retryable;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
@@ -22,6 +28,9 @@ import org.springframework.web.multipart.MultipartFile;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.*;
+import software.amazon.awssdk.services.s3.presigner.S3Presigner;
+import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest;
+import software.amazon.awssdk.services.s3.presigner.model.PresignedGetObjectRequest;
 
 import java.io.IOException;
 import java.util.List;
@@ -33,6 +42,7 @@ import java.util.List;
 public class S3StorageServiceImpl implements StorageService {
 
     private final S3Client s3Client;
+    private final S3Presigner presigner;
     private final S3StorageProperties props;
 
     @Override
@@ -47,7 +57,7 @@ public class S3StorageServiceImpl implements StorageService {
                     .key(key)
                     .contentType(contentType)
                     .build();
-            s3Client.putObject(request, RequestBody.fromBytes(file.getBytes()));
+            s3Client.putObject(request, RequestBody.fromInputStream(file.getInputStream(), file.getSize()));
             return key;
         } catch (IOException | MimeTypeException ex) {
             throw new StorageOperationException(
@@ -115,6 +125,44 @@ public class S3StorageServiceImpl implements StorageService {
                 }
             }
         });
+    }
+
+    @Override
+    public FileAccessResponse access(FileAccessRequest request, FileDisposition disposition) {
+        try {
+            HeadObjectRequest headRequest = HeadObjectRequest.builder()
+                    .bucket(getBucket())
+                    .key(request.path())
+                    .build();
+            HeadObjectResponse headResponse = s3Client.headObject(headRequest);
+            String filename = request.path().substring(request.path().lastIndexOf("/") + 1);
+            GetObjectRequest getRequest = GetObjectRequest.builder()
+                    .bucket(getBucket())
+                    .responseContentDisposition(ContentDisposition.builder(disposition.value())
+                            .filename(filename)
+                            .build()
+                            .toString())
+                    .key(request.path())
+                    .build();
+            GetObjectPresignRequest presignRequest = GetObjectPresignRequest.builder()
+                    .signatureDuration(props.presign().timeToLive())
+                    .getObjectRequest(getRequest)
+                    .build();
+            PresignedGetObjectRequest presignedRequest = presigner.presignGetObject(presignRequest);
+            return FileAccessResponse.builder()
+                    .url(presignedRequest.url().toString())
+                    .type(FileProperties.StorageProperties.StorageType.S3)
+                    .contentType(MediaType.parseMediaType(headResponse.contentType()))
+                    .filename(filename)
+                    .contentLength(headResponse.contentLength())
+                    .build();
+        } catch (S3Exception ex) {
+            if (ex.statusCode() == 404) {
+                throw new StorageOperationException(StorageErrorDescriptor.NOT_FOUND);
+            }
+            log.error("Failed to access object '{}'.", request.path(), ex);
+            throw new InternalStorageException("Failed to access object '%s'.".formatted(request.path()));
+        }
     }
 
     private DeleteObjectsResponse deleteObjects(List<ObjectIdentifier> keys) {

@@ -57,10 +57,10 @@ public class SecurityConfiguration {
                                 "/v3/api-docs/**",
                                 "/swagger-ui/**",
                                 "/v1/auth/**",
-                                "/v1/files/**")
+                                "/v1/files/content")
                         .permitAll()
                         .anyRequest()
-                        .authenticated())
+                        .permitAll())
                 .oauth2ResourceServer(oauth2 -> oauth2
                         .jwt(jwt -> jwt
                                 .jwtAuthenticationConverter(authenticationConverter)))
