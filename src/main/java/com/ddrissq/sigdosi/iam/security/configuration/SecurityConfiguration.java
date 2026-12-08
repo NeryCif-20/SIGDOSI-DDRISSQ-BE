@@ -57,9 +57,8 @@ public class SecurityConfiguration {
                         .requestMatchers(
                                 "/v3/api-docs/**",
                                 "/swagger-ui/**",
-                                "/v1/auth/**")
-                        .permitAll()
-                        .requestMatchers(HttpMethod.GET, "/v1/files/**")
+                                "/v1/auth/**",
+                                "/api/v1/files/{token}")
                         .permitAll()
                         .anyRequest()
                         .authenticated())
