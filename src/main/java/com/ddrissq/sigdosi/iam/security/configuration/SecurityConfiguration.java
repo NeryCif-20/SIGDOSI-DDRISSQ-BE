@@ -4,6 +4,7 @@ import com.ddrissq.sigdosi.configuration.ApplicationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -56,8 +57,9 @@ public class SecurityConfiguration {
                         .requestMatchers(
                                 "/v3/api-docs/**",
                                 "/swagger-ui/**",
-                                "/v1/auth/**",
-                                "/v1/files/content")
+                                "/v1/auth/**")
+                        .permitAll()
+                        .requestMatchers(HttpMethod.GET, "/v1/files/**")
                         .permitAll()
                         .anyRequest()
                         .authenticated())
