@@ -58,7 +58,7 @@ public class DmsServiceImpl implements DmsService {
     @Override
     public Page<DmsResponse> getAll(DmsSearchRequest request, Pageable pageable) {
         Specification<Dms> spec = Specification.allOf(
-                DmsSpecification.hasName(request.q()));
+                DmsSpecification.hasName(request.search()));
         return repository.findAll(spec, pageable)
                 .map(mapper::toResponse);
     }

@@ -1,6 +1,10 @@
 package com.ddrissq.sigdosi.healthcarenetwork.riss.dto;
 
+import java.util.Set;
+import java.util.UUID;
+
 public record RissSearchRequest(
-        String q
+        String search,
+        Set<UUID> dms
 ) {
 }

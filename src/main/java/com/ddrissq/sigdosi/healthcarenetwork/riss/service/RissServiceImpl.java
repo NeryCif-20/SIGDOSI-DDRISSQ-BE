@@ -67,9 +67,8 @@ public class RissServiceImpl implements RissService {
     @Override
     public Page<RissResponse> getAll(RissSearchRequest request, Pageable pageable) {
         Specification<Riss> spec = Specification.allOf(
-                Specification.anyOf(
-                        RissSpecification.hasName(request.q()),
-                        RissSpecification.hasDmsName(request.q())));
+                RissSpecification.hasName(request.search()),
+                RissSpecification.hasDms((request.dms())));
         return repository.findAll(spec, pageable)
                 .map(mapper::toResponse);
     }

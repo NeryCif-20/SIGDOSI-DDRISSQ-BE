@@ -1,10 +1,16 @@
 package com.ddrissq.sigdosi.healthcarenetwork.community.specification;
 
 import com.ddrissq.sigdosi.healthcarenetwork.community.model.Community;
+import com.ddrissq.sigdosi.healthcarenetwork.dms.model.Dms;
+import com.ddrissq.sigdosi.healthcarenetwork.riss.model.Riss;
+import jakarta.persistence.criteria.Join;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.util.StringUtils;
+
+import java.util.Collection;
+import java.util.UUID;
 
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class CommunitySpecification {
@@ -16,28 +22,6 @@ public final class CommunitySpecification {
             }
             return builder.like(
                     builder.lower(root.get("name")),
-                    "%" + name.trim().toLowerCase() + "%");
-        };
-    }
-
-    public static Specification<Community> hasRissName(String name) {
-        return (root, query, builder) -> {
-            if (!StringUtils.hasText(name)) {
-                return null;
-            }
-            return builder.like(
-                    builder.lower(root.get("riss").get("name")),
-                    "%" + name.trim().toLowerCase() + "%");
-        };
-    }
-
-    public static Specification<Community> hasDmsName(String name) {
-        return (root, query, builder) -> {
-            if (!StringUtils.hasText(name)) {
-                return null;
-            }
-            return builder.like(
-                    builder.lower(root.get("riss").get("dms").get("name")),
                     "%" + name.trim().toLowerCase() + "%");
         };
     }
@@ -80,6 +64,27 @@ public final class CommunitySpecification {
             }
             return builder.lessThanOrEqualTo(
                     root.get("population"), maxPopulation);
+        };
+    }
+
+    public static Specification<Community> hasDms(Collection<UUID> dms) {
+        return (root, query, builder) -> {
+            if (dms == null || dms.isEmpty()) {
+                return null;
+            }
+            Join<Community, Riss> rissJoin = root.join("riss");
+            Join<Riss, Dms> dmsJoin = rissJoin.join("dms");
+            return dmsJoin.get("id").in(dms);
+        };
+    }
+
+    public static Specification<Community> hasRiss(Collection<UUID> riss) {
+        return (root, query, builder) -> {
+            if (riss == null || riss.isEmpty()) {
+                return null;
+            }
+            Join<Community, Riss> join = root.join("riss");
+            return join.get("id").in(riss);
         };
     }
 

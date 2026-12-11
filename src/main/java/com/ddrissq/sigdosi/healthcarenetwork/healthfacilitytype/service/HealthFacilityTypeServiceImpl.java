@@ -56,8 +56,8 @@ public class HealthFacilityTypeServiceImpl implements HealthFacilityTypeService 
     @Override
     public Page<HealthFacilityTypeResponse> getAll(HealthFacilityTypeSearchRequest request, Pageable pageable) {
         Specification<HealthFacilityType> spec = Specification.anyOf(
-                HealthFacilityTypeSpecification.hasCode(request.q()),
-                HealthFacilityTypeSpecification.hasName(request.q()));
+                HealthFacilityTypeSpecification.hasCode(request.search()),
+                HealthFacilityTypeSpecification.hasName(request.search()));
         return repository.findAll(spec, pageable)
                 .map(mapper::toResponse);
     }

@@ -77,13 +77,13 @@ public class CommunityServiceImpl implements CommunityService {
     public Page<CommunityResponse> getAll(CommunitySearchRequest request, Pageable pageable) {
         Specification<Community> spec = Specification.allOf(
                 Specification.anyOf(
-                        CommunitySpecification.hasName(request.q()),
-                        CommunitySpecification.hasRissName(request.q()),
-                        CommunitySpecification.hasDmsName(request.q())),
+                        CommunitySpecification.hasName(request.search())),
                 CommunitySpecification.hasTerritory(request.territory()),
                 CommunitySpecification.hasSector(request.sector()),
                 CommunitySpecification.populationBetween(
-                        request.minPopulation(), request.maxPopulation()));
+                        request.minPopulation(), request.maxPopulation()),
+                CommunitySpecification.hasDms(request.dms()),
+                CommunitySpecification.hasRiss(request.riss()));
         return repository.findAll(spec, pageable)
                 .map(mapper::toResponse);
     }
