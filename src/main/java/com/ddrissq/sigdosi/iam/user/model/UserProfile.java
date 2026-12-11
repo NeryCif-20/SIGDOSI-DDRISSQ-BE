@@ -6,6 +6,7 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OneToOne;
 import lombok.*;
+import org.hibernate.annotations.Formula;
 
 @Entity
 @Getter
@@ -23,9 +24,7 @@ public class UserProfile extends BaseEntity {
     private String lastName;
     private String avatar;
     private String phoneNumber;
-
-    public String getFullName() {
-        return this.firstName + " " + this.lastName;
-    }
+    @Formula(value = "concat(first_name, ' ', last_name)")
+    private String fullName;
 
 }

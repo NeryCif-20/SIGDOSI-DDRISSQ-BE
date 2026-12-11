@@ -20,6 +20,7 @@ public interface UserMapper {
 
     @Mapping(target = "user", ignore = true)
     @Mapping(target = "avatar", ignore = true)
+    @Mapping(target = "fullName", ignore = true)
     UserProfile toProfile(UserCreateRequest request);
 
     @Mapping(target = "cui", source = "profile.cui")
