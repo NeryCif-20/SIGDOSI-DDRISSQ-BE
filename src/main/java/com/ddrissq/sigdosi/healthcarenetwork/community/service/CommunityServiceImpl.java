@@ -1,15 +1,14 @@
 package com.ddrissq.sigdosi.healthcarenetwork.community.service;
 
+import com.ddrissq.sigdosi.common.dto.Range;
 import com.ddrissq.sigdosi.common.exception.ResourceAlreadyExistsException;
 import com.ddrissq.sigdosi.common.exception.ResourceNotFoundException;
 import com.ddrissq.sigdosi.common.util.ValueResolver;
-import com.ddrissq.sigdosi.healthcarenetwork.community.dto.CommunityCreateRequest;
-import com.ddrissq.sigdosi.healthcarenetwork.community.dto.CommunityResponse;
-import com.ddrissq.sigdosi.healthcarenetwork.community.dto.CommunitySearchRequest;
-import com.ddrissq.sigdosi.healthcarenetwork.community.dto.CommunityUpdateRequest;
+import com.ddrissq.sigdosi.healthcarenetwork.community.dto.*;
 import com.ddrissq.sigdosi.healthcarenetwork.community.error.CommunityErrorDescriptor;
 import com.ddrissq.sigdosi.healthcarenetwork.community.mapper.CommunityMapper;
 import com.ddrissq.sigdosi.healthcarenetwork.community.model.Community;
+import com.ddrissq.sigdosi.healthcarenetwork.community.model.CommunityRanges;
 import com.ddrissq.sigdosi.healthcarenetwork.community.repository.CommunityRepository;
 import com.ddrissq.sigdosi.healthcarenetwork.community.specification.CommunitySpecification;
 import com.ddrissq.sigdosi.healthcarenetwork.riss.model.Riss;
@@ -86,6 +85,17 @@ public class CommunityServiceImpl implements CommunityService {
                 CommunitySpecification.hasRiss(request.riss()));
         return repository.findAll(spec, pageable)
                 .map(mapper::toResponse);
+    }
+
+    @Override
+    public CommunityFiltersResponse getFilters() {
+        CommunityRanges ranges = repository.findCommunityRanges();
+        return CommunityFiltersResponse.builder()
+                .population(Range.<Long>builder()
+                        .max(ranges.maxPopulation())
+                        .min(ranges.minPopulation())
+                        .build())
+                .build();
     }
 
     @Override

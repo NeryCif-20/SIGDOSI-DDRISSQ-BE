@@ -1,9 +1,6 @@
 package com.ddrissq.sigdosi.healthcarenetwork.healthfacility.controller;
 
-import com.ddrissq.sigdosi.healthcarenetwork.healthfacility.dto.HealthFacilityCreateRequest;
-import com.ddrissq.sigdosi.healthcarenetwork.healthfacility.dto.HealthFacilityResponse;
-import com.ddrissq.sigdosi.healthcarenetwork.healthfacility.dto.HealthFacilitySearchRequest;
-import com.ddrissq.sigdosi.healthcarenetwork.healthfacility.dto.HealthFacilityUpdateRequest;
+import com.ddrissq.sigdosi.healthcarenetwork.healthfacility.dto.*;
 import com.ddrissq.sigdosi.healthcarenetwork.healthfacility.service.HealthFacilityService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -21,6 +18,13 @@ import java.util.UUID;
 public class HealthFacilityController {
 
     private final HealthFacilityService service;
+
+    @GetMapping(path = "filters")
+    public ResponseEntity<HealthFacilityFiltersResponse> getFilters() {
+        HealthFacilityFiltersResponse response = service.getFilters();
+        return ResponseEntity.status(HttpStatus.OK)
+                .body(response);
+    }
 
     @GetMapping(path = "/{id}")
     public ResponseEntity<HealthFacilityResponse> get(

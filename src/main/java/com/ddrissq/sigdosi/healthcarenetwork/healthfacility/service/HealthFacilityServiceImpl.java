@@ -1,21 +1,19 @@
 package com.ddrissq.sigdosi.healthcarenetwork.healthfacility.service;
 
+import com.ddrissq.sigdosi.common.dto.Range;
 import com.ddrissq.sigdosi.common.exception.BusinessRuleException;
 import com.ddrissq.sigdosi.common.exception.ResourceNotFoundException;
 import com.ddrissq.sigdosi.common.file.storage.model.StorageDirectoryDeletedEvent;
 import com.ddrissq.sigdosi.common.file.storage.model.StoragePath;
 import com.ddrissq.sigdosi.common.file.storage.model.StorageResource;
-import com.ddrissq.sigdosi.common.file.storage.service.StorageService;
 import com.ddrissq.sigdosi.common.util.ValueResolver;
 import com.ddrissq.sigdosi.healthcarenetwork.community.model.Community;
 import com.ddrissq.sigdosi.healthcarenetwork.community.service.CommunityService;
-import com.ddrissq.sigdosi.healthcarenetwork.healthfacility.dto.HealthFacilityCreateRequest;
-import com.ddrissq.sigdosi.healthcarenetwork.healthfacility.dto.HealthFacilityResponse;
-import com.ddrissq.sigdosi.healthcarenetwork.healthfacility.dto.HealthFacilitySearchRequest;
-import com.ddrissq.sigdosi.healthcarenetwork.healthfacility.dto.HealthFacilityUpdateRequest;
+import com.ddrissq.sigdosi.healthcarenetwork.healthfacility.dto.*;
 import com.ddrissq.sigdosi.healthcarenetwork.healthfacility.error.HealthFacilityErrorDescriptor;
 import com.ddrissq.sigdosi.healthcarenetwork.healthfacility.mapper.HealthFacilityMapper;
 import com.ddrissq.sigdosi.healthcarenetwork.healthfacility.model.HealthFacility;
+import com.ddrissq.sigdosi.healthcarenetwork.healthfacility.model.HealthFacilityRanges;
 import com.ddrissq.sigdosi.healthcarenetwork.healthfacility.repository.HealthFacilityRepository;
 import com.ddrissq.sigdosi.healthcarenetwork.healthfacility.specification.HealthFacilitySpecification;
 import com.ddrissq.sigdosi.healthcarenetwork.healthfacilitytype.model.HealthFacilityType;
@@ -108,8 +106,8 @@ public class HealthFacilityServiceImpl implements HealthFacilityService {
     public Page<HealthFacilityResponse> getAll(HealthFacilitySearchRequest request, Pageable pageable) {
         Specification<HealthFacility> spec = Specification.allOf(
                 Specification.anyOf(
-                        HealthFacilitySpecification.hasCommunityName(request.q()),
-                        HealthFacilitySpecification.hasRissName(request.q())),
+                        HealthFacilitySpecification.hasCommunityName(request.search()),
+                        HealthFacilitySpecification.hasRissName(request.search())),
                 HealthFacilitySpecification.hasType(request.type()),
                 HealthFacilitySpecification.hasStatus(request.status()),
                 HealthFacilitySpecification.isHeadquarters(request.isHeadquarters()),
@@ -133,6 +131,25 @@ public class HealthFacilityServiceImpl implements HealthFacilityService {
         return repository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         HealthFacilityErrorDescriptor.NOT_FOUND));
+    }
+
+    @Override
+    public HealthFacilityFiltersResponse getFilters() {
+        HealthFacilityRanges ranges = repository.findHealthFacilitiesRanges();
+        return HealthFacilityFiltersResponse.builder()
+                .totalLandArea(Range.<BigDecimal>builder()
+                        .min(ranges.minTotalLandArea())
+                        .max(ranges.maxTotalLandArea())
+                        .build())
+                .buildingFootprint(Range.<BigDecimal>builder()
+                        .min(ranges.minBuildingFootprint())
+                        .max(ranges.maxBuildingFootprint())
+                        .build())
+                .availableExpansionArea(Range.<BigDecimal>builder()
+                        .min(ranges.minAvailableExpansionArea())
+                        .max(ranges.maxAvailableExpansionArea())
+                        .build())
+                .build();
     }
 
     private void validateTotalLandArea(

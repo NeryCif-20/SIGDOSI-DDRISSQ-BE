@@ -1,9 +1,6 @@
 package com.ddrissq.sigdosi.healthcarenetwork.community.controller;
 
-import com.ddrissq.sigdosi.healthcarenetwork.community.dto.CommunityCreateRequest;
-import com.ddrissq.sigdosi.healthcarenetwork.community.dto.CommunityResponse;
-import com.ddrissq.sigdosi.healthcarenetwork.community.dto.CommunitySearchRequest;
-import com.ddrissq.sigdosi.healthcarenetwork.community.dto.CommunityUpdateRequest;
+import com.ddrissq.sigdosi.healthcarenetwork.community.dto.*;
 import com.ddrissq.sigdosi.healthcarenetwork.community.service.CommunityService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -22,6 +19,13 @@ import java.util.UUID;
 public class CommunityControler {
 
     private final CommunityService service;
+
+    @GetMapping(path = "/filters")
+    public ResponseEntity<CommunityFiltersResponse> getFilters() {
+        CommunityFiltersResponse response = service.getFilters();
+        return ResponseEntity.status(HttpStatus.OK)
+                .body(response);
+    }
 
     @GetMapping(path = "/{id}")
     public ResponseEntity<CommunityResponse> get(

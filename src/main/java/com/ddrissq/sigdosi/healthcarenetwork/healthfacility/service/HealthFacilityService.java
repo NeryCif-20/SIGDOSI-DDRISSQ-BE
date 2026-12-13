@@ -1,9 +1,6 @@
 package com.ddrissq.sigdosi.healthcarenetwork.healthfacility.service;
 
-import com.ddrissq.sigdosi.healthcarenetwork.healthfacility.dto.HealthFacilityCreateRequest;
-import com.ddrissq.sigdosi.healthcarenetwork.healthfacility.dto.HealthFacilityResponse;
-import com.ddrissq.sigdosi.healthcarenetwork.healthfacility.dto.HealthFacilitySearchRequest;
-import com.ddrissq.sigdosi.healthcarenetwork.healthfacility.dto.HealthFacilityUpdateRequest;
+import com.ddrissq.sigdosi.healthcarenetwork.healthfacility.dto.*;
 import com.ddrissq.sigdosi.healthcarenetwork.healthfacility.model.HealthFacility;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -18,5 +15,5 @@ public interface HealthFacilityService {
     void delete(UUID id);
     Page<HealthFacilityResponse> getAll(HealthFacilitySearchRequest request, Pageable pageable);
     HealthFacility getByIdOrThrow(UUID id);
-
+    HealthFacilityFiltersResponse getFilters();
 }
