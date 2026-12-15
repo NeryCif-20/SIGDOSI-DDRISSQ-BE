@@ -9,16 +9,25 @@ import org.owasp.html.Sanitizers;
 import org.springframework.util.StringUtils;
 
 import java.util.Arrays;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class StringFunctions {
 
+    private static final Pattern ALLOWED_CSS_CLASSES_PATTERN = Pattern.compile(
+            "^(text-center|text-left|text-right|text-justify)$");
     private static final PolicyFactory PLAIN_TEXT = new HtmlPolicyBuilder()
+            .toFactory();
+    private static final PolicyFactory ATTRIBUTES = new HtmlPolicyBuilder()
+            .allowAttributes("class")
+            .matching(ALLOWED_CSS_CLASSES_PATTERN)
+            .globally()
             .toFactory();
     private static final PolicyFactory FORMATTING_BLOCKS_AND_LINKS = Sanitizers.FORMATTING
             .and(Sanitizers.BLOCKS)
-            .and(Sanitizers.LINKS);
+            .and(Sanitizers.LINKS)
+            .and(ATTRIBUTES);
 
     @Named(value = "toUpperCase")
     public static String toUpperCase(String value) {

@@ -89,6 +89,7 @@ public class HealthFacilityServiceImpl implements HealthFacilityService {
         mapper.updateHealthFacility(request, healthFacility);
         healthFacility.setCommunity(community);
         healthFacility.setType(healthFacilityType);
+        healthFacility.setNotes(request.notes());
         return mapper.toResponse(healthFacility);
     }
 
@@ -108,11 +109,11 @@ public class HealthFacilityServiceImpl implements HealthFacilityService {
                 Specification.anyOf(
                         HealthFacilitySpecification.hasCommunityName(request.search()),
                         HealthFacilitySpecification.hasRissName(request.search())),
-                HealthFacilitySpecification.hasType(request.type()),
-                HealthFacilitySpecification.hasStatus(request.status()),
+                HealthFacilitySpecification.hasType(request.types()),
+                HealthFacilitySpecification.hasStatus(request.statuses()),
                 HealthFacilitySpecification.isHeadquarters(request.isHeadquarters()),
-                HealthFacilitySpecification.hasPropertyStatus(request.propertyStatus()),
-                HealthFacilitySpecification.hasPropertyTenure(request.propertyTenure()),
+                HealthFacilitySpecification.hasPropertyStatus(request.propertyStatuses()),
+                HealthFacilitySpecification.hasPropertyTenure(request.propertyTenures()),
                 HealthFacilitySpecification.hasTotalLandAreaBetween(
                         request.minTotalLandArea(),
                         request.maxTotalLandArea()),

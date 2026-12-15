@@ -4,12 +4,15 @@ import com.ddrissq.sigdosi.healthcarenetwork.healthfacility.model.HealthFacility
 import com.ddrissq.sigdosi.healthcarenetwork.healthfacility.model.HealthFacilityStatus;
 import com.ddrissq.sigdosi.healthcarenetwork.healthfacility.model.PropertyStatus;
 import com.ddrissq.sigdosi.healthcarenetwork.healthfacility.model.PropertyTenure;
+import com.ddrissq.sigdosi.healthcarenetwork.healthfacilitytype.model.HealthFacilityType;
+import jakarta.persistence.criteria.Join;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
+import java.util.Collection;
 import java.util.UUID;
 
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
@@ -37,12 +40,13 @@ public final class HealthFacilitySpecification {
         };
     }
 
-    public static Specification<HealthFacility> hasType(UUID type) {
+    public static Specification<HealthFacility> hasType(Collection<UUID> types) {
         return (root, query, builder) -> {
-            if (type == null) {
+            if (types == null || types.isEmpty()) {
                 return null;
             }
-            return builder.equal(root.get("type").get("id"), type);
+            Join<HealthFacility, HealthFacilityType> roleJoin = root.join("type");
+            return roleJoin.get("id").in(types);
         };
     }
 
@@ -55,30 +59,30 @@ public final class HealthFacilitySpecification {
         };
     }
 
-    public static Specification<HealthFacility> hasStatus(HealthFacilityStatus status) {
+    public static Specification<HealthFacility> hasStatus(Collection<HealthFacilityStatus> statuses) {
         return (root, query, builder) -> {
-            if (status == null) {
+            if (statuses == null || statuses.isEmpty()) {
                 return null;
             }
-            return builder.equal(root.get("status"), status);
+            return root.get("status").in(statuses);
         };
     }
 
-    public static Specification<HealthFacility> hasPropertyTenure(PropertyTenure propertyTenure) {
+    public static Specification<HealthFacility> hasPropertyTenure(Collection<PropertyTenure> propertyTenures) {
         return (root, query, builder) -> {
-            if (propertyTenure == null) {
+            if (propertyTenures == null || propertyTenures.isEmpty()) {
                 return null;
             }
-            return builder.equal(root.get("propertyTenure"), propertyTenure);
+            return root.get("propertyTenure").in(propertyTenures);
         };
     }
 
-    public static Specification<HealthFacility> hasPropertyStatus(PropertyStatus propertyStatus) {
+    public static Specification<HealthFacility> hasPropertyStatus(Collection<PropertyStatus> propertyStatuses) {
         return (root, query, builder) -> {
-            if (propertyStatus == null) {
+            if (propertyStatuses == null || propertyStatuses.isEmpty()) {
                 return null;
             }
-            return builder.equal(root.get("propertyStatus"), propertyStatus);
+            return root.get("propertyStatus").in(propertyStatuses);
         };
     }
 

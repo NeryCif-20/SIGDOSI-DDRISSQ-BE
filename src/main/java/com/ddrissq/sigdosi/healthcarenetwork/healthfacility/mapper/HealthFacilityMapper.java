@@ -17,7 +17,7 @@ public interface HealthFacilityMapper {
     @Mapping(target = "community", ignore = true)
     @Mapping(target = "type", ignore = true)
     @Mapping(target = "location", source = "location", qualifiedByName = "toPoint")
-    @Mapping(target = "notes", source = "notes", qualifiedByName = "sanitizePlainText")
+    @Mapping(target = "notes", source = "notes", qualifiedByName = "sanitizeFormattingBlocksAndLinks")
     HealthFacility toHealthFacility(HealthFacilityCreateRequest request);
 
     HealthFacilityResponse toResponse(HealthFacility healthFacility);
@@ -27,7 +27,7 @@ public interface HealthFacilityMapper {
     @Mapping(target = "community", ignore = true)
     @Mapping(target = "type", ignore = true)
     @Mapping(target = "location", source = "location", qualifiedByName = "toPoint")
-    @Mapping(target = "notes", source = "notes", qualifiedByName = "sanitizePlainText")
+    @Mapping(target = "notes", source = "notes", qualifiedByName = "sanitizeFormattingBlocksAndLinks")
     void updateHealthFacility(HealthFacilityUpdateRequest request, @MappingTarget HealthFacility healthFacility);
 
     HealthFacilityImageResponse toResponse(HealthFacilityImage healthFacilityImage);
