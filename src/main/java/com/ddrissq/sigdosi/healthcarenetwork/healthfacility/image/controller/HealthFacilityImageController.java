@@ -1,7 +1,6 @@
 package com.ddrissq.sigdosi.healthcarenetwork.healthfacility.image.controller;
 
 import com.ddrissq.sigdosi.healthcarenetwork.healthfacility.image.dto.HealthFacilityImageCreateRequest;
-import com.ddrissq.sigdosi.healthcarenetwork.healthfacility.image.dto.HealthFacilityImageDeleteRequest;
 import com.ddrissq.sigdosi.healthcarenetwork.healthfacility.image.dto.HealthFacilityImageResponse;
 import com.ddrissq.sigdosi.healthcarenetwork.healthfacility.image.service.HealthFacilityImageService;
 import jakarta.validation.Valid;
@@ -37,13 +36,10 @@ public class HealthFacilityImageController {
                 .body(response);
     }
 
-    @PostMapping(path = "/remove")
-    public ResponseEntity<Void> delete(
-            @PathVariable UUID healthFacilityId,
-            @RequestBody @Valid HealthFacilityImageDeleteRequest request) {
-        service.delete(healthFacilityId, request);
+    @DeleteMapping(path = "/{id}")
+    public ResponseEntity<Void> delete(@PathVariable UUID healthFacilityId, @PathVariable UUID id ) {
+        service.delete(healthFacilityId, id);
         return ResponseEntity.status(HttpStatus.ACCEPTED)
                 .build();
     }
-
 }

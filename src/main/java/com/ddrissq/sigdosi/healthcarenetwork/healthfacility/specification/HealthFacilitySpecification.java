@@ -1,15 +1,17 @@
 package com.ddrissq.sigdosi.healthcarenetwork.healthfacility.specification;
 
+import com.ddrissq.sigdosi.healthcarenetwork.community.model.Community;
+import com.ddrissq.sigdosi.healthcarenetwork.dms.model.Dms;
 import com.ddrissq.sigdosi.healthcarenetwork.healthfacility.model.HealthFacility;
 import com.ddrissq.sigdosi.healthcarenetwork.healthfacility.model.HealthFacilityStatus;
 import com.ddrissq.sigdosi.healthcarenetwork.healthfacility.model.PropertyStatus;
 import com.ddrissq.sigdosi.healthcarenetwork.healthfacility.model.PropertyTenure;
 import com.ddrissq.sigdosi.healthcarenetwork.healthfacilitytype.model.HealthFacilityType;
+import com.ddrissq.sigdosi.healthcarenetwork.riss.model.Riss;
 import jakarta.persistence.criteria.Join;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import org.springframework.data.jpa.domain.Specification;
-import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
 import java.util.Collection;
@@ -18,25 +20,36 @@ import java.util.UUID;
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class HealthFacilitySpecification {
 
-    public static Specification<HealthFacility> hasCommunityName(String communityName) {
+    public static Specification<HealthFacility> hasCommunity(Collection<UUID> communities) {
         return (root, query, builder) -> {
-            if (!StringUtils.hasText(communityName)) {
+            if (communities == null || communities.isEmpty()) {
                 return null;
             }
-            return builder.like(
-                    builder.lower(root.get("community").get("name")),
-                    "%" + communityName.trim().toLowerCase() + "%");
+            Join<HealthFacility, Community> join = root.join("community");
+            return join.get("id").in(communities);
         };
     }
 
-    public static Specification<HealthFacility> hasRissName(String rissName) {
+    public static Specification<HealthFacility> hasRiss(Collection<UUID> riss) {
         return (root, query, builder) -> {
-            if (!StringUtils.hasText(rissName)) {
+            if (riss == null || riss.isEmpty()) {
                 return null;
             }
-            return builder.like(
-                    builder.lower(root.get("community").get("riss").get("name")),
-                    "%" + rissName.trim().toLowerCase() + "%");
+            Join<HealthFacility, Community> communityJoin = root.join("community");
+            Join<Community, Riss> join = communityJoin.join("riss");
+            return join.get("id").in(riss);
+        };
+    }
+
+    public static Specification<HealthFacility> hasDms(Collection<UUID> dms) {
+        return (root, query, builder) -> {
+            if (dms == null || dms.isEmpty()) {
+                return null;
+            }
+            Join<HealthFacility, Community> communityJoin = root.join("community");
+            Join<Community, Riss> rissJoin = communityJoin.join("riss");
+            Join<Riss, Dms> join = rissJoin.join("dms");
+            return join.get("id").in(dms);
         };
     }
 
@@ -45,8 +58,8 @@ public final class HealthFacilitySpecification {
             if (types == null || types.isEmpty()) {
                 return null;
             }
-            Join<HealthFacility, HealthFacilityType> roleJoin = root.join("type");
-            return roleJoin.get("id").in(types);
+            Join<HealthFacility, HealthFacilityType> join = root.join("type");
+            return join.get("id").in(types);
         };
     }
 

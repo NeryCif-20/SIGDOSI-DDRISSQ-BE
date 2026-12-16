@@ -106,9 +106,9 @@ public class HealthFacilityServiceImpl implements HealthFacilityService {
     @Override
     public Page<HealthFacilityResponse> getAll(HealthFacilitySearchRequest request, Pageable pageable) {
         Specification<HealthFacility> spec = Specification.allOf(
-                Specification.anyOf(
-                        HealthFacilitySpecification.hasCommunityName(request.search()),
-                        HealthFacilitySpecification.hasRissName(request.search())),
+                HealthFacilitySpecification.hasCommunity(request.communities()),
+                HealthFacilitySpecification.hasRiss(request.riss()),
+                HealthFacilitySpecification.hasDms(request.dms()),
                 HealthFacilitySpecification.hasType(request.types()),
                 HealthFacilitySpecification.hasStatus(request.statuses()),
                 HealthFacilitySpecification.isHeadquarters(request.isHeadquarters()),
@@ -130,6 +130,13 @@ public class HealthFacilityServiceImpl implements HealthFacilityService {
     @Override
     public HealthFacility getByIdOrThrow(UUID id) {
         return repository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        HealthFacilityErrorDescriptor.NOT_FOUND));
+    }
+
+    @Override
+    public HealthFacility getByIdForImageOrThrow(UUID id) {
+        return repository.findByIdForImage(id)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         HealthFacilityErrorDescriptor.NOT_FOUND));
     }

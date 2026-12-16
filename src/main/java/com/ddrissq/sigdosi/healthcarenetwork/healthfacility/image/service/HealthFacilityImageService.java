@@ -1,7 +1,6 @@
 package com.ddrissq.sigdosi.healthcarenetwork.healthfacility.image.service;
 
 import com.ddrissq.sigdosi.healthcarenetwork.healthfacility.image.dto.HealthFacilityImageCreateRequest;
-import com.ddrissq.sigdosi.healthcarenetwork.healthfacility.image.dto.HealthFacilityImageDeleteRequest;
 import com.ddrissq.sigdosi.healthcarenetwork.healthfacility.image.dto.HealthFacilityImageResponse;
 
 import java.util.List;
@@ -11,6 +10,6 @@ public interface HealthFacilityImageService {
 
     List<HealthFacilityImageResponse> get(UUID healthFacilityId);
     HealthFacilityImageResponse create (UUID healthFacilityId, HealthFacilityImageCreateRequest request);
-    void delete(UUID healthFacilityId, HealthFacilityImageDeleteRequest request);
+    void delete(UUID healthFacilityId, UUID id);
 
 }

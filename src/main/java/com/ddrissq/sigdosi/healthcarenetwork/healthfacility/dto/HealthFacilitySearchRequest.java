@@ -23,7 +23,9 @@ import java.util.UUID;
         second = "maxAvailableExpansionArea",
         operator = ComparisonOperator.LESS_THAN_OR_EQUAL)
 public record HealthFacilitySearchRequest(
-        String search,
+        Set<UUID> dms,
+        Set<UUID> riss,
+        Set<UUID> communities,
         Set<UUID> types,
         Boolean isHeadquarters,
         Set<HealthFacilityStatus> statuses,

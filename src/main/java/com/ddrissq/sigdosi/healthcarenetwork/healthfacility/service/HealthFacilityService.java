@@ -15,5 +15,6 @@ public interface HealthFacilityService {
     void delete(UUID id);
     Page<HealthFacilityResponse> getAll(HealthFacilitySearchRequest request, Pageable pageable);
     HealthFacility getByIdOrThrow(UUID id);
+    HealthFacility getByIdForImageOrThrow(UUID id);
     HealthFacilityFiltersResponse getFilters();
 }

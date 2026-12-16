@@ -1,13 +1,13 @@
 package com.ddrissq.sigdosi.healthcarenetwork.healthfacility.image.service;
 
 import com.ddrissq.sigdosi.common.exception.BusinessRuleException;
+import com.ddrissq.sigdosi.common.exception.ResourceNotFoundException;
 import com.ddrissq.sigdosi.common.file.storage.model.StorageDeletedEvent;
 import com.ddrissq.sigdosi.common.file.storage.model.StoragePath;
 import com.ddrissq.sigdosi.common.file.storage.model.StorageResource;
 import com.ddrissq.sigdosi.common.file.storage.service.StorageService;
 import com.ddrissq.sigdosi.healthcarenetwork.healthfacility.image.configuration.HealthFacilityImageProperties;
 import com.ddrissq.sigdosi.healthcarenetwork.healthfacility.image.dto.HealthFacilityImageCreateRequest;
-import com.ddrissq.sigdosi.healthcarenetwork.healthfacility.image.dto.HealthFacilityImageDeleteRequest;
 import com.ddrissq.sigdosi.healthcarenetwork.healthfacility.image.dto.HealthFacilityImageResponse;
 import com.ddrissq.sigdosi.healthcarenetwork.healthfacility.image.error.HealthFacilityImageErrorDescriptor;
 import com.ddrissq.sigdosi.healthcarenetwork.healthfacility.image.mapper.HealthFacilityImageMapper;
@@ -46,9 +46,9 @@ public class HealthFacilityImageServiceImpl implements HealthFacilityImageServic
 
     @Override
     public HealthFacilityImageResponse create(UUID healthFacilityId, HealthFacilityImageCreateRequest request) {
-        HealthFacility healthFacility = healthFacilityService.getByIdOrThrow(healthFacilityId);
+        HealthFacility healthFacility = healthFacilityService.getByIdForImageOrThrow(healthFacilityId);
         int currentCount = repository.countByHealthFacilityId(healthFacilityId);
-        if (currentCount > props.limit()) {
+        if (currentCount >= props.limit()) {
             throw new BusinessRuleException(
                     HealthFacilityImageErrorDescriptor.LIMIT_EXCEEDED);
         }
@@ -66,21 +66,13 @@ public class HealthFacilityImageServiceImpl implements HealthFacilityImageServic
     }
 
     @Override
-    public void delete(UUID healthFacilityId, HealthFacilityImageDeleteRequest request) {
+    public void delete(UUID healthFacilityId, UUID id) {
         healthFacilityService.getByIdOrThrow(healthFacilityId);
-        List<HealthFacilityImage> imagesToDelete = repository
-                .findByHealthFacilityId(healthFacilityId).stream()
-                .filter(image -> request.ids().contains(image.getId()))
-                .toList();
-        if (imagesToDelete.isEmpty()) {
-            return;
-        }
-        repository.deleteAll(imagesToDelete);
-        List<String> paths = imagesToDelete.stream()
-                .map(HealthFacilityImage::getPath)
-                .toList();
+        HealthFacilityImage image = repository.findByIdAndHealthFacilityId(id, healthFacilityId)
+                .orElseThrow(() -> new ResourceNotFoundException(HealthFacilityImageErrorDescriptor.NOT_FOUND));
+        repository.delete(image);
         eventPublisher.publishEvent(StorageDeletedEvent.builder()
-                .paths(paths)
+                .path(image.getPath())
                 .build());
     }
 

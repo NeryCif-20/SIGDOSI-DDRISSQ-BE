@@ -7,7 +7,8 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public enum HealthFacilityImageErrorDescriptor implements ErrorDescriptor {
 
-    LIMIT_EXCEEDED("error.health-facility.images.limit.exceeded", ErrorTitle.BUSINESS_RULE);
+    LIMIT_EXCEEDED("error.health-facility.images.limit.exceeded", ErrorTitle.BUSINESS_RULE),
+    NOT_FOUND("error.health-facility.images.not-found", ErrorTitle.RESOURCE_NOT_FOUND);
 
     private final String messageKey;
     private final ErrorTitle errorTitle;
