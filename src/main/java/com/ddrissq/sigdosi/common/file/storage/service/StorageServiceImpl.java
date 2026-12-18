@@ -184,6 +184,11 @@ public class StorageServiceImpl implements StorageService {
         }
     }
 
+    @Transactional
+    public void deleteAllExpiredTokens() {
+        repository.deleteAllExpired();
+    }
+
     private Resource loadResource(String path) {
         Path file = getPath().resolve(path).normalize();
         Resource resource = new FileSystemResource(file);

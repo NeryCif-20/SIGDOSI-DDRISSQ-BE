@@ -23,6 +23,6 @@ public interface FileTokenRepository extends JpaRepository<FileToken, UUID> {
     DELETE FROM FileToken ft
     WHERE ft.expiresAt < CURRENT_TIMESTAMP
     """)
-    void deleteAllExpiredTokens();
+    void deleteAllExpired();
 
 }
