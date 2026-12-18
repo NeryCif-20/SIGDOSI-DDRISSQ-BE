@@ -2,12 +2,12 @@ package com.ddrissq.sigdosi.infrastructure.technicaldocumentation.facilityelemen
 
 import lombok.Builder;
 
+import java.util.Set;
 import java.util.UUID;
 
 @Builder
 public record FacilityElementSearchRequest(
-        String q,
-        UUID healthFacility,
-        UUID buildingMaterial
+        String search,
+        Set<UUID> buildingMaterials
 ) {
 }

@@ -5,18 +5,16 @@ import com.ddrissq.sigdosi.infrastructure.technicaldocumentation.facilityelement
 import com.ddrissq.sigdosi.infrastructure.technicaldocumentation.facilityelement.dto.FacilityElementSearchRequest;
 import com.ddrissq.sigdosi.infrastructure.technicaldocumentation.facilityelement.dto.FacilityElementUpdateRequest;
 import com.ddrissq.sigdosi.infrastructure.technicaldocumentation.facilityelement.model.FacilityElement;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 
+import java.util.List;
 import java.util.UUID;
 
 public interface FacilityElementService {
 
-    FacilityElementResponse get(UUID id);
-    FacilityElementResponse create(FacilityElementCreateRequest request);
-    FacilityElementResponse update(UUID id, FacilityElementUpdateRequest request);
-    void delete(UUID id);
-    Page<FacilityElementResponse> getAll(FacilityElementSearchRequest request, Pageable pageable);
-    FacilityElement getByIdOrThrow(UUID id);
+    List<FacilityElementResponse> get(UUID healthFacilityId, FacilityElementSearchRequest request);
+    FacilityElementResponse create(UUID healthFacilityId, FacilityElementCreateRequest request);
+    FacilityElementResponse update(UUID healthFacilityId, UUID id, FacilityElementUpdateRequest request);
+    void delete(UUID healthFacilityId, UUID id);
+    FacilityElement getByIdOrThrow(UUID healthFacilityId, UUID id);
 
 }

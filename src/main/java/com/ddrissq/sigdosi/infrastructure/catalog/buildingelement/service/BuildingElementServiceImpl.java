@@ -57,7 +57,7 @@ public class BuildingElementServiceImpl implements BuildingElementService {
     @Override
     public Page<BuildingElementResponse> getAll(BuildingElementSearchRequest request, Pageable pageable) {
         Specification<BuildingElement> spec = Specification.allOf(
-                BuildingElementSpecification.hasName(request.q()),
+                BuildingElementSpecification.hasName(request.search()),
                 BuildingElementSpecification.hasBuildingMaterial(request.hasBuildingMaterial()));
         return repository.findAll(spec, pageable)
                 .map(mapper::toResponse);

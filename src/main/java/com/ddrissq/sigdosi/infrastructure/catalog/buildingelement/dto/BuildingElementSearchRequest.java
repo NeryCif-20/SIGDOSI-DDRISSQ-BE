@@ -1,7 +1,7 @@
 package com.ddrissq.sigdosi.infrastructure.catalog.buildingelement.dto;
 
 public record BuildingElementSearchRequest(
-        String q,
+        String search,
         Boolean hasBuildingMaterial
 ) {
 }

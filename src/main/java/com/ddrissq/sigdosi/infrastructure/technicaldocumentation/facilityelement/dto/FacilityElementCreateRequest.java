@@ -9,8 +9,6 @@ import java.util.UUID;
 @Builder
 public record FacilityElementCreateRequest(
         @NotNull(message = ValidationError.REQUIRED)
-        UUID healthFacility,
-        @NotNull(message = ValidationError.REQUIRED)
         UUID buildingElement,
         @NotNull(message = ValidationError.REQUIRED)
         UUID buildingMaterial

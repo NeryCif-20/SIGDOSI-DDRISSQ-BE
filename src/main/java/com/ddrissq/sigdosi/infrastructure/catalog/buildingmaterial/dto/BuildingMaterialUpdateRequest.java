@@ -6,7 +6,7 @@ import jakarta.validation.constraints.Size;
 
 public record BuildingMaterialUpdateRequest(
         @NullableNotBlank
-        @Size(min = 5, max = 10, message = ValidationError.SIZE)
+        @Size(min = 1, max = 10, message = ValidationError.SIZE)
         String code,
         @NullableNotBlank
         @Size(min = 1, max = 35, message = ValidationError.SIZE)

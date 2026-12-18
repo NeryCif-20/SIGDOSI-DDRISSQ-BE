@@ -6,7 +6,6 @@ import java.util.UUID;
 
 @Builder
 public record FacilityElementUpdateRequest(
-        UUID healthFacility,
         UUID buildingElement,
         UUID buildingMaterial
 ) {

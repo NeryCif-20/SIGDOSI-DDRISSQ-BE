@@ -56,8 +56,8 @@ public class BuildingMaterialServiceImpl implements BuildingMaterialService {
     public Page<BuildingMaterialResponse> getAll(BuildingMaterialSearchRequest request, Pageable pageable) {
         Specification<BuildingMaterial> spec = Specification.allOf(
                 Specification.anyOf(
-                        BuildingMaterialSpecification.hasCode(request.q()),
-                        BuildingMaterialSpecification.hasName(request.q())));
+                        BuildingMaterialSpecification.hasCode(request.search()),
+                        BuildingMaterialSpecification.hasName(request.search())));
         return repository.findAll(spec, pageable)
                 .map(mapper::toResponse);
     }

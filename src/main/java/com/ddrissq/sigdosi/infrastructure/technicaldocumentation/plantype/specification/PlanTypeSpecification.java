@@ -15,7 +15,7 @@ public final class PlanTypeSpecification {
                 return null;
             }
             return builder.like(
-                    builder.lower(root.get("message")),
+                    builder.lower(root.get("code")),
                     "%" + code.trim().toLowerCase() + "%");
         };
     }

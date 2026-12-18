@@ -58,8 +58,8 @@ public class PlanTypeServiceImpl implements PlanTypeService {
     public Page<PlanTypeResponse> getAll(PlanTypeSearchRequest request, Pageable pageable) {
         Specification<PlanType> spec = Specification.allOf(
                 Specification.anyOf(
-                        PlanTypeSpecification.hasCode(request.q()),
-                        PlanTypeSpecification.hasName(request.q())));
+                        PlanTypeSpecification.hasCode(request.search()),
+                        PlanTypeSpecification.hasName(request.search())));
         return repository.findAll(spec, pageable)
                 .map(mapper::toResponse);
     }

@@ -20,12 +20,11 @@ import com.ddrissq.sigdosi.infrastructure.technicaldocumentation.facilityelement
 import com.ddrissq.sigdosi.infrastructure.technicaldocumentation.facilityelement.repository.FacilityElementRepository;
 import com.ddrissq.sigdosi.infrastructure.technicaldocumentation.facilityelement.specification.FacilityElementSpecification;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.UUID;
 
 @RequiredArgsConstructor
@@ -40,15 +39,20 @@ public class FacilityElementServiceImpl implements FacilityElementService {
     private final BuildingMaterialService buildingMaterialService;
 
     @Override
-    public FacilityElementResponse get(UUID id) {
-        FacilityElement facilityElement = getByIdOrThrow(id);
-        return mapper.toResponse(facilityElement);
+    public List<FacilityElementResponse> get(UUID healthFacilityId, FacilityElementSearchRequest request) {
+        healthFacilityService.getByIdOrThrow(healthFacilityId);
+        Specification<FacilityElement> spec = Specification.allOf(
+                FacilityElementSpecification.hasBuildingElementName(request.search()),
+                FacilityElementSpecification.hasBuildingMaterial(request.buildingMaterials()));
+        return repository.findAllByHealthFacilityId(healthFacilityId, spec).stream()
+                .map(mapper::toResponse)
+                .toList();
     }
 
     @Override
-    public FacilityElementResponse create(FacilityElementCreateRequest request) {
+    public FacilityElementResponse create(UUID healthFacilityId, FacilityElementCreateRequest request) {
         HealthFacility healthFacility = healthFacilityService.getByIdOrThrow(
-                request.healthFacility());
+                healthFacilityId);
         BuildingElement buildingElement = buildingElementService.getByIdOrThrow(
                 request.buildingElement());
         validateUniqueHealthFacilityBuildingElement(
@@ -72,15 +76,15 @@ public class FacilityElementServiceImpl implements FacilityElementService {
     }
 
     @Override
-    public FacilityElementResponse update(UUID id, FacilityElementUpdateRequest request) {
-        FacilityElement facilityElement = getByIdOrThrow(id);
+    public FacilityElementResponse update(UUID healthFacilityId, UUID id, FacilityElementUpdateRequest request) {
+        FacilityElement facilityElement = getByIdOrThrow(healthFacilityId, id);
         BuildingElement buildingElement = ValueResolver.resolveByKey(
                 request.buildingElement(),
                 facilityElement.getBuildingElement(),
                 BuildingElement::getId,
                 buildingElementService::getByIdOrThrow);
         validateUniqueHealthFacilityBuildingElement(
-                facilityElement.getHealthFacility().getId(),
+                healthFacilityId,
                 buildingElement.getId(),
                 id);
         boolean hasBuildingMaterial = buildingElement.getHasBuildingMaterial();
@@ -99,24 +103,14 @@ public class FacilityElementServiceImpl implements FacilityElementService {
     }
 
     @Override
-    public void delete(UUID id) {
-        FacilityElement facilityElement = getByIdOrThrow(id);
+    public void delete(UUID healthFacilityId, UUID id) {
+        FacilityElement facilityElement = getByIdOrThrow(healthFacilityId, id);
         repository.delete(facilityElement);
     }
 
     @Override
-    public Page<FacilityElementResponse> getAll(FacilityElementSearchRequest request, Pageable pageable) {
-        Specification<FacilityElement> spec = Specification.allOf(
-                FacilityElementSpecification.hasBuildingElementName(request.q()),
-                FacilityElementSpecification.hasHealthFacility(request.healthFacility()),
-                FacilityElementSpecification.hasBuildingMaterial(request.buildingMaterial()));
-        return repository.findAll(spec, pageable)
-                .map(mapper::toResponse);
-    }
-
-    @Override
-    public FacilityElement getByIdOrThrow(UUID id) {
-        return repository.findById(id)
+    public FacilityElement getByIdOrThrow(UUID healthFacilityId, UUID id) {
+        return repository.findByIdAndHealthFacilityId(id, healthFacilityId)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         FacilityElementErrorDescriptor.NOT_FOUND));
     }
