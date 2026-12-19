@@ -10,7 +10,6 @@ import java.util.UUID;
 public record FacilityElementCreateRequest(
         @NotNull(message = ValidationError.REQUIRED)
         UUID buildingElement,
-        @NotNull(message = ValidationError.REQUIRED)
         UUID buildingMaterial
 ) {
 }

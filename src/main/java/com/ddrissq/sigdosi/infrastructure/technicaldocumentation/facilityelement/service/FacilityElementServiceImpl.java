@@ -88,15 +88,17 @@ public class FacilityElementServiceImpl implements FacilityElementService {
                 buildingElement.getId(),
                 id);
         boolean hasBuildingMaterial = buildingElement.getHasBuildingMaterial();
-        boolean isBuildingMaterialMissing = request.buildingMaterial() == null
-                || facilityElement.getBuildingMaterial() == null;
-        if (hasBuildingMaterial && isBuildingMaterialMissing) {
+        BuildingMaterial buildingMaterial = hasBuildingMaterial
+                ? ValueResolver.resolveByKey(
+                request.buildingMaterial(),
+                facilityElement.getBuildingMaterial(),
+                BuildingMaterial::getId,
+                buildingMaterialService::getByIdOrThrow)
+                : null;
+        if (hasBuildingMaterial && buildingMaterial == null) {
             throw new BusinessRuleException(
                     FacilityElementErrorDescriptor.MATERIAL_MISSING);
         }
-        BuildingMaterial buildingMaterial = hasBuildingMaterial
-                ? buildingMaterialService.getByIdOrThrow(request.buildingMaterial())
-                : null;
         facilityElement.setBuildingElement(buildingElement);
         facilityElement.setBuildingMaterial(buildingMaterial);
         return mapper.toResponse(facilityElement);
