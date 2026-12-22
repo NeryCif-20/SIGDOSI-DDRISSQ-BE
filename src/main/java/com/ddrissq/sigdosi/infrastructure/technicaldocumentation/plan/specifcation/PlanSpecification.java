@@ -1,34 +1,25 @@
 package com.ddrissq.sigdosi.infrastructure.technicaldocumentation.plan.specifcation;
 
 import com.ddrissq.sigdosi.infrastructure.technicaldocumentation.plan.model.Plan;
+import com.ddrissq.sigdosi.infrastructure.technicaldocumentation.plantype.model.PlanType;
+import jakarta.persistence.criteria.Join;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import org.springframework.data.jpa.domain.Specification;
 
+import java.util.Set;
 import java.util.UUID;
 
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class PlanSpecification {
 
-    public static Specification<Plan> hasType(UUID type) {
+    public static Specification<Plan> hasType(Set<UUID> types) {
         return (root, query, builder) -> {
-            if (type == null) {
+            if (types == null || types.isEmpty()) {
                 return null;
             }
-            return builder.equal(
-                    root.get("type").get("id"),
-                    type);
-        };
-    }
-
-    public static Specification<Plan> hasHealthFacility(UUID healthFacility) {
-        return (root, query, criteriaBuilder) -> {
-            if (healthFacility == null) {
-                return null;
-            }
-            return criteriaBuilder.equal(
-                    root.get("healthFacility").get("id"),
-                    healthFacility);
+            Join<Plan, PlanType> join = root.join("type");
+            return join.get("id").in(types);
         };
     }
 

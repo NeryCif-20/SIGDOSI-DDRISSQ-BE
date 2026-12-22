@@ -152,7 +152,7 @@ public class S3StorageServiceImpl implements StorageService {
             return FileAccessResponse.builder()
                     .url(presignedRequest.url().toString())
                     .type(FileProperties.StorageProperties.StorageType.S3)
-                    .contentType(MediaType.parseMediaType(headResponse.contentType()))
+                    .contentType(MediaType.parseMediaType(headResponse.contentType()).toString())
                     .filename(filename)
                     .contentLength(headResponse.contentLength())
                     .build();

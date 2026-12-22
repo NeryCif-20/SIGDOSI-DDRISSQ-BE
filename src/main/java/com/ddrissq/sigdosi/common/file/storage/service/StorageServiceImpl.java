@@ -151,7 +151,7 @@ public class StorageServiceImpl implements StorageService {
             return FileAccessResponse.builder()
                     .url(token)
                     .type(FileProperties.StorageProperties.StorageType.LOCAL)
-                    .contentType(metadata.contentType())
+                    .contentType(metadata.contentType().toString())
                     .filename(metadata.filename())
                     .contentLength(metadata.contentLength())
                     .build();

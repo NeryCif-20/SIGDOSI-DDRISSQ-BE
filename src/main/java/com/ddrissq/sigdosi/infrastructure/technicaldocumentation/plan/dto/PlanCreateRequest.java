@@ -16,8 +16,6 @@ public record PlanCreateRequest(
         @NotNull(message = ValidationError.REQUIRED)
         UUID type,
         @NotNull(message = ValidationError.REQUIRED)
-        UUID healthFacility,
-        @NotNull(message = ValidationError.REQUIRED)
         @NotEmptyFile
         @AllowedFileMimeTypes(value = {"image/jpeg", "image/png", "image/svg+xml", "application/pdf"})
         @MaxFileSize

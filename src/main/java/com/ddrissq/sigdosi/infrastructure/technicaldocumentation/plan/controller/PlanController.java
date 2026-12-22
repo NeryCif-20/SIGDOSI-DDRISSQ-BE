@@ -7,58 +7,53 @@ import com.ddrissq.sigdosi.infrastructure.technicaldocumentation.plan.dto.PlanUp
 import com.ddrissq.sigdosi.infrastructure.technicaldocumentation.plan.service.PlanService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.UUID;
 
 @RequiredArgsConstructor
-@RequestMapping(path = "/v1/plans")
+@RequestMapping(path = "/v1/health-facilities/{healthFacilityId}/plans")
 @RestController
 public class PlanController {
 
     private final PlanService service;
 
-    @GetMapping(path = "/{id}")
-    public ResponseEntity<PlanResponse> get(
-            @PathVariable UUID id) {
-        PlanResponse response = service.get(id);
-        return ResponseEntity.status(HttpStatus.OK)
-                .body(response);
-    }
-
     @PostMapping
     public ResponseEntity<PlanResponse> create(
-            @RequestBody @Valid PlanCreateRequest request) {
-        PlanResponse response = service.create(request);
+            @PathVariable UUID healthFacilityId,
+            @ModelAttribute @Valid PlanCreateRequest request) {
+        PlanResponse response = service.create(healthFacilityId, request);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(response);
     }
 
     @PatchMapping(path = "/{id}")
     public ResponseEntity<PlanResponse> update(
+            @PathVariable UUID healthFacilityId,
             @PathVariable UUID id,
-            @RequestBody @Valid PlanUpdateRequest request) {
-        PlanResponse response = service.update(id, request);
+            @ModelAttribute @Valid PlanUpdateRequest request) {
+        PlanResponse response = service.update(healthFacilityId, id, request);
         return ResponseEntity.status(HttpStatus.ACCEPTED)
                 .body(response);
     }
 
     @DeleteMapping(path = "/{id}")
-    public ResponseEntity<Void> delete(@PathVariable UUID id) {
-        service.delete(id);
+    public ResponseEntity<Void> delete(
+            @PathVariable UUID healthFacilityId,
+            @PathVariable UUID id) {
+        service.delete(healthFacilityId, id);
         return ResponseEntity.status(HttpStatus.ACCEPTED)
                 .build();
     }
 
     @GetMapping
-    public ResponseEntity<Page<PlanResponse>> getAll(
-            PlanSearchRequest request,
-            Pageable pageable) {
-        Page<PlanResponse> response = service.getAll(request, pageable);
+    public ResponseEntity<List<PlanResponse>> getAll(
+            @PathVariable UUID healthFacilityId,
+            PlanSearchRequest request) {
+        List<PlanResponse> response = service.getAll(healthFacilityId, request);
         return ResponseEntity.status(HttpStatus.OK)
                 .body(response);
     }
