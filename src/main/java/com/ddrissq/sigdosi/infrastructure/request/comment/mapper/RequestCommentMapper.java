@@ -19,6 +19,7 @@ public interface RequestCommentMapper {
     @Mapping(target = "content", source = "content", qualifiedByName = "sanitizeFormattingBlocksAndLinks")
     RequestComment toComment(RequestCommentCreateRequest request);
 
+    @Mapping(target = "parentId", source = "parent.id")
     RequestCommentResponse toResponse(RequestComment requestComment);
 
     @BeanMapping(nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)

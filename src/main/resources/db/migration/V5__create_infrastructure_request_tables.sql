@@ -45,6 +45,8 @@ CREATE TABLE request_attachment
     id                 UUID        NOT NULL DEFAULT uuidv7(),
     request_id UUID        NOT NULL,
     path               VARCHAR NOT NULL UNIQUE,
+    created_at           TIMESTAMPTZ   NOT NULL,
+    updated_at           TIMESTAMPTZ  NOT NULL,
     PRIMARY KEY (id),
     CONSTRAINT FK_request_TO_request_image
         FOREIGN KEY (request_id) REFERENCES request (id)

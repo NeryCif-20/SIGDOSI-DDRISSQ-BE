@@ -32,7 +32,7 @@ public class RequestCommentController {
     public ResponseEntity<List<RequestCommentResponse>> getReplies(
             @PathVariable UUID requestId,
             @PathVariable UUID id) {
-        List<RequestCommentResponse> response = service.getReplies(id, requestId);
+        List<RequestCommentResponse> response = service.getReplies(requestId, id);
         return ResponseEntity.status(HttpStatus.OK)
                 .body(response);
     }

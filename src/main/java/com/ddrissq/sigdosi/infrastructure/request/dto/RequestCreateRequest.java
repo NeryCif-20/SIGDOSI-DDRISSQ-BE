@@ -18,6 +18,7 @@ public record RequestCreateRequest(
         @Size(min = 1, max = 100, message = ValidationError.SIZE)
         String requesterName,
         @NotBlank(message = ValidationError.REQUIRED)
+        @Email(message = ValidationError.EMAIL)
         @Size(min = 1, max = 100, message = ValidationError.SIZE)
         String requesterEmail,
         @NotBlank(message = ValidationError.REQUIRED)
@@ -34,6 +35,7 @@ public record RequestCreateRequest(
         Short roomsToExpand,
         @NotNull(message = ValidationError.REQUIRED)
         @PositiveOrZero(message = ValidationError.POSITIVE_OR_ZERO)
+        @Digits(integer = 8, fraction = 2, message = ValidationError.DIGITS)
         BigDecimal aproximateCost,
         @NullableNotBlank
         String notes,

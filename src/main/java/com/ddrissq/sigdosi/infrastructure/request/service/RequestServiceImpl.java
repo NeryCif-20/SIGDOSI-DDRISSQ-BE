@@ -75,9 +75,9 @@ public class RequestServiceImpl implements RequestService {
     public Page<RequestResponse> getAll(RequestSearchRequest request, Pageable pageable) {
         Specification<Request> spec = Specification.allOf(
                 Specification.anyOf(
-                        RequestSpecification.hasReferenceCode(request.q()),
-                        RequestSpecification.hasCommunityName(request.q()),
-                        RequestSpecification.hasRissName(request.q())),
+                        RequestSpecification.hasReferenceCode(request.search()),
+                        RequestSpecification.hasCommunityName(request.search()),
+                        RequestSpecification.hasRissName(request.search())),
                 RequestSpecification.hasStatus(request.status()),
                 RequestSpecification.aproximateCostBetween(
                         request.minAproximateCost(), request.maxAproximateCost()),
@@ -90,6 +90,13 @@ public class RequestServiceImpl implements RequestService {
     @Override
     public Request getByIdOrThrow(UUID id) {
         return repository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        RequestErrorDescriptor.NOT_FOUND));
+    }
+
+    @Override
+    public Request getByIdForAttachmentOrThrow(UUID id) {
+        return repository.findByIdForAttachment(id)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         RequestErrorDescriptor.NOT_FOUND));
     }

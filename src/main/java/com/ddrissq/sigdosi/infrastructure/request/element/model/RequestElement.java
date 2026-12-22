@@ -4,10 +4,7 @@ import com.ddrissq.sigdosi.common.persistence.model.BaseEntity;
 import com.ddrissq.sigdosi.infrastructure.catalog.buildingelement.model.BuildingElement;
 import com.ddrissq.sigdosi.infrastructure.catalog.buildingmaterial.model.BuildingMaterial;
 import com.ddrissq.sigdosi.infrastructure.request.model.Request;
-import jakarta.persistence.Entity;
-import jakarta.persistence.FetchType;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
+import jakarta.persistence.*;
 import lombok.*;
 
 @Entity
@@ -27,6 +24,7 @@ public class RequestElement extends BaseEntity {
     @ManyToOne
     @JoinColumn(name = "building_material_id")
     private BuildingMaterial buildingMaterial;
+    @Enumerated(value = EnumType.STRING)
     private RequestElementRequiredAction requiredAction;
 
 }

@@ -11,9 +11,9 @@ public interface RequestCommentService {
 
     List<RequestCommentResponse> getByRequestAndParentIsNull(UUID requestId);
     RequestCommentResponse create(UUID requestId, RequestCommentCreateRequest request);
-    RequestCommentResponse update(UUID id, UUID requestId, RequestCommentUpdateRequest request);
-    void delete(UUID id, UUID requestId);
-    List<RequestCommentResponse> getReplies(UUID id, UUID requestId);
+    RequestCommentResponse update(UUID requestId, UUID id, RequestCommentUpdateRequest request);
+    void delete(UUID requestId, UUID id);
+    List<RequestCommentResponse> getReplies(UUID requestId, UUID id);
 
 
 }

@@ -88,15 +88,18 @@ public class RequestElementServiceImpl implements RequestElementService {
                 BuildingElement::getId,
                 buildingElementService::getByIdOrThrow);
         boolean hasBuildingMaterial = buildingElement.getHasBuildingMaterial();
-        boolean isBuildingMaterialMissing = request.buildingMaterial() == null
-                || requestElement.getBuildingMaterial() == null;
-        if (hasBuildingMaterial && isBuildingMaterialMissing) {
+        BuildingMaterial buildingMaterial = hasBuildingMaterial
+                ? ValueResolver.resolveByKey(
+                request.buildingMaterial(),
+                requestElement.getBuildingMaterial(),
+                BuildingMaterial::getId,
+                buildingMaterialService::getByIdOrThrow
+        )
+                : null;
+        if (hasBuildingMaterial && buildingMaterial == null) {
             throw new BusinessRuleException(
                     FacilityElementErrorDescriptor.MATERIAL_MISSING);
         }
-        BuildingMaterial buildingMaterial = hasBuildingMaterial
-                ? buildingMaterialService.getByIdOrThrow(request.buildingMaterial())
-                : null;
         requestElement.setBuildingElement(buildingElement);
         requestElement.setBuildingMaterial(buildingMaterial);
         return mapper.toResponse(requestElement);

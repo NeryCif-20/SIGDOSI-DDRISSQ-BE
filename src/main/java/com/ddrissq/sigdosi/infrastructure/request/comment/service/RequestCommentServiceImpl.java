@@ -35,7 +35,7 @@ public class RequestCommentServiceImpl implements RequestCommentService {
     @Override
     public List<RequestCommentResponse> getByRequestAndParentIsNull(UUID requestId) {
         requestService.getByIdOrThrow(requestId);
-        return repository.findByParentIsNullAndRequestId(requestId).stream()
+        return repository.findByParentIsNullAndRequestIdOrderByCreatedAtAsc(requestId).stream()
                 .map(mapper::toResponse)
                 .toList();
     }
@@ -56,7 +56,7 @@ public class RequestCommentServiceImpl implements RequestCommentService {
     }
 
     @Override
-    public RequestCommentResponse update(UUID id, UUID requestId, RequestCommentUpdateRequest request) {
+    public RequestCommentResponse update(UUID requestId, UUID id, RequestCommentUpdateRequest request) {
         requestService.getByIdOrThrow(requestId);
         RequestComment requestComment = getByIdAndRequestIdOrThrow(id, requestId);
         User user = userService.getByIdOrThrow(userProvider.getUserId());
@@ -69,7 +69,7 @@ public class RequestCommentServiceImpl implements RequestCommentService {
     }
 
     @Override
-    public void delete(UUID id, UUID requestId) {
+    public void delete(UUID requestId, UUID id) {
         RequestComment requestComment = getByIdAndRequestIdOrThrow(id, requestId);
         User user = userService.getByIdOrThrow(userProvider.getUserId());
         if (!user.getId().equals(requestComment.getUser().getId())) {
@@ -80,9 +80,9 @@ public class RequestCommentServiceImpl implements RequestCommentService {
     }
 
     @Override
-    public List<RequestCommentResponse> getReplies(UUID id, UUID requestId) {
+    public List<RequestCommentResponse> getReplies(UUID requestId, UUID id) {
         getByIdAndRequestIdOrThrow(id, requestId);
-        return repository.findByIdAndRequestId(id, requestId).stream()
+        return repository.findByParentIdAndRequestIdOrderByCreatedAtAsc(id, requestId).stream()
                 .map(mapper::toResponse)
                 .toList();
     }

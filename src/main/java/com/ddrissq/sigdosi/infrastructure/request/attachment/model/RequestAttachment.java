@@ -17,7 +17,7 @@ import lombok.*;
 public class RequestAttachment extends BaseEntity {
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "request_element_id")
+    @JoinColumn(name = "request_id")
     private Request request;
     private String path;
 

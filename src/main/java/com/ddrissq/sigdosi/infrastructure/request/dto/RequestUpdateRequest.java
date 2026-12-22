@@ -3,10 +3,7 @@ package com.ddrissq.sigdosi.infrastructure.request.dto;
 import com.ddrissq.sigdosi.common.validation.annotation.NullableNotBlank;
 import com.ddrissq.sigdosi.common.validation.error.ValidationError;
 import com.ddrissq.sigdosi.infrastructure.request.model.RequestStatus;
-import jakarta.validation.constraints.PastOrPresent;
-import jakarta.validation.constraints.Pattern;
-import jakarta.validation.constraints.PositiveOrZero;
-import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.*;
 import lombok.Builder;
 
 import java.math.BigDecimal;
@@ -18,6 +15,7 @@ public record RequestUpdateRequest(
         @Size(min = 1, max = 100, message = ValidationError.SIZE)
         String requesterName,
         @NullableNotBlank
+        @Email(message = ValidationError.EMAIL)
         @Size(min = 1, max = 100, message = ValidationError.SIZE)
         String requesterEmail,
         @Pattern(regexp = "^\\d{8}$", message = ValidationError.PHONE_NUMBER_PATTERN)
@@ -31,6 +29,7 @@ public record RequestUpdateRequest(
         @PositiveOrZero(message = ValidationError.POSITIVE_OR_ZERO)
         Short roomsToExpand,
         @PositiveOrZero(message = ValidationError.POSITIVE_OR_ZERO)
+        @Digits(integer = 8, fraction = 2, message = ValidationError.DIGITS)
         BigDecimal aproximateCost,
         @NullableNotBlank
         String notes,

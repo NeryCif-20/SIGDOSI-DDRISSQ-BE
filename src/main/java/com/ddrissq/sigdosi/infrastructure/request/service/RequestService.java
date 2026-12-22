@@ -18,5 +18,6 @@ public interface RequestService {
     void delete(UUID id);
     Page<RequestResponse> getAll(RequestSearchRequest request, Pageable pageable);
     Request getByIdOrThrow(UUID id);
+    Request getByIdForAttachmentOrThrow(UUID id);
 
 }

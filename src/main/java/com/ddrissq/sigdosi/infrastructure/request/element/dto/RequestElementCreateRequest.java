@@ -9,7 +9,6 @@ import java.util.UUID;
 public record RequestElementCreateRequest(
         @NotNull(message = ValidationError.REQUIRED)
         UUID buildingElement,
-        @NotNull(message = ValidationError.REQUIRED)
         UUID buildingMaterial,
         @NotNull(message = ValidationError.REQUIRED)
         RequestElementRequiredAction requiredAction

@@ -2,13 +2,14 @@ package com.ddrissq.sigdosi.infrastructure.request.mapper;
 
 import com.ddrissq.sigdosi.common.mapping.annotation.IgnoreBaseFields;
 import com.ddrissq.sigdosi.common.mapping.util.StringFunctions;
+import com.ddrissq.sigdosi.healthcarenetwork.healthfacility.mapper.HealthFacilityMapper;
 import com.ddrissq.sigdosi.infrastructure.request.dto.RequestCreateRequest;
 import com.ddrissq.sigdosi.infrastructure.request.dto.RequestResponse;
 import com.ddrissq.sigdosi.infrastructure.request.dto.RequestUpdateRequest;
 import com.ddrissq.sigdosi.infrastructure.request.model.Request;
 import org.mapstruct.*;
 
-@Mapper(uses = StringFunctions.class)
+@Mapper(uses = { StringFunctions.class, HealthFacilityMapper.class })
 public interface RequestMapper {
 
     @Mapping(target = "healthFacility", ignore = true)

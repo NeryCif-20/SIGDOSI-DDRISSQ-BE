@@ -31,7 +31,7 @@ public class RequestAttachmentController {
     @PostMapping
     public ResponseEntity<RequestAttachmentResponse> create(
             @PathVariable UUID requestId,
-            @RequestBody @Valid RequestAttachmentCreateRequest request) {
+            @ModelAttribute @Valid RequestAttachmentCreateRequest request) {
         RequestAttachmentResponse response = service.create(requestId, request);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(response);

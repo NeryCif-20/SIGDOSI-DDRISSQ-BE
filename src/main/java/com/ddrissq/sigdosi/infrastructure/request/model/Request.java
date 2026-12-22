@@ -2,9 +2,7 @@ package com.ddrissq.sigdosi.infrastructure.request.model;
 
 import com.ddrissq.sigdosi.common.persistence.model.BaseEntity;
 import com.ddrissq.sigdosi.healthcarenetwork.healthfacility.model.HealthFacility;
-import jakarta.persistence.Entity;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
+import jakarta.persistence.*;
 import lombok.*;
 
 import java.math.BigDecimal;
@@ -30,6 +28,7 @@ public class Request extends BaseEntity {
     private Short roomsToExpand;
     private BigDecimal aproximateCost;
     private String notes;
+    @Enumerated(value = EnumType.STRING)
     private RequestStatus status;
     private LocalDate requestedDate;
 

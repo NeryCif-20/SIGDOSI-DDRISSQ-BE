@@ -12,7 +12,7 @@ import java.time.LocalDate;
 @CompareFields(first = "minRequestedDate", second = "maxRequestedDate", operator = ComparisonOperator.LESS_THAN_OR_EQUAL)
 @Builder
 public record RequestSearchRequest(
-        String q,
+        String search,
         RequestStatus status,
         BigDecimal minAproximateCost,
         BigDecimal maxAproximateCost,
