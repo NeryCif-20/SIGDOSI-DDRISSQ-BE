@@ -23,10 +23,28 @@ public final class StringFunctions {
             .allowAttributes("class")
             .matching(ALLOWED_CSS_CLASSES_PATTERN)
             .globally()
+            .allowElements("ol")
+            .allowAttributes("start")
+            .matching(Pattern.compile("-?[0-9]+"))
+            .onElements("ol")
+            .toFactory();
+    private static final PolicyFactory ADDITIONAL_BLOCKS = new HtmlPolicyBuilder()
+            .allowElements("hr")
+            .toFactory();
+    private static final PolicyFactory LINKS = new HtmlPolicyBuilder()
+            .allowElements("a")
+            .allowUrlProtocols("http", "https", "mailto", "tel")
+            .allowAttributes("href")
+            .onElements("a")
+            .allowAttributes("target")
+            .matching(Pattern.compile("_blank"))
+            .onElements("a")
+            .requireRelsOnLinks("nofollow", "noopener", "noreferrer")
             .toFactory();
     private static final PolicyFactory FORMATTING_BLOCKS_AND_LINKS = Sanitizers.FORMATTING
             .and(Sanitizers.BLOCKS)
-            .and(Sanitizers.LINKS)
+            .and(ADDITIONAL_BLOCKS)
+            .and(LINKS)
             .and(ATTRIBUTES);
 
     @Named(value = "toUpperCase")
@@ -67,7 +85,8 @@ public final class StringFunctions {
         if (!StringUtils.hasText(value)) {
             return null;
         }
-        return policy.sanitize(value);
+        String sanitized = policy.sanitize(value);
+        return StringUtils.hasText(sanitized) ? sanitized : null;
     }
 
 }

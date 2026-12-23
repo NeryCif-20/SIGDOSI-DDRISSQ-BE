@@ -89,7 +89,6 @@ public class HealthFacilityServiceImpl implements HealthFacilityService {
         mapper.updateHealthFacility(request, healthFacility);
         healthFacility.setCommunity(community);
         healthFacility.setType(healthFacilityType);
-        healthFacility.setNotes(request.notes());
         return mapper.toResponse(healthFacility);
     }
 

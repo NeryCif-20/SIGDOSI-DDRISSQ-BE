@@ -1,9 +1,6 @@
 package com.ddrissq.sigdosi.infrastructure.request.controller;
 
-import com.ddrissq.sigdosi.infrastructure.request.dto.RequestCreateRequest;
-import com.ddrissq.sigdosi.infrastructure.request.dto.RequestResponse;
-import com.ddrissq.sigdosi.infrastructure.request.dto.RequestSearchRequest;
-import com.ddrissq.sigdosi.infrastructure.request.dto.RequestUpdateRequest;
+import com.ddrissq.sigdosi.infrastructure.request.dto.*;
 import com.ddrissq.sigdosi.infrastructure.request.service.RequestService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -21,6 +18,13 @@ import java.util.UUID;
 public class RequestController {
 
     private final RequestService service;
+
+    @GetMapping(path = "filters")
+    public ResponseEntity<RequestFiltersResponse> getFilters() {
+        RequestFiltersResponse response = service.getFilters();
+        return ResponseEntity.status(HttpStatus.OK)
+                .body(response);
+    }
 
     @GetMapping(path = "/{id}")
     public ResponseEntity<RequestResponse> get(

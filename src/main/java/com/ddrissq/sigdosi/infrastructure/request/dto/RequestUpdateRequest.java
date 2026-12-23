@@ -31,7 +31,6 @@ public record RequestUpdateRequest(
         @PositiveOrZero(message = ValidationError.POSITIVE_OR_ZERO)
         @Digits(integer = 8, fraction = 2, message = ValidationError.DIGITS)
         BigDecimal aproximateCost,
-        @NullableNotBlank
         String notes,
         RequestStatus status,
         @PastOrPresent(message = ValidationError.PAST_OR_PRESENT)

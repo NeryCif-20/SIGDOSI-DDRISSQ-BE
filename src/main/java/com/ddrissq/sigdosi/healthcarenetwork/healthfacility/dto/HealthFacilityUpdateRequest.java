@@ -30,7 +30,6 @@ public record HealthFacilityUpdateRequest(
         BigDecimal availableExpansionArea,
         PropertyTenure propertyTenure,
         PropertyStatus propertyStatus,
-        @NullableNotBlank
         String notes,
         @AllowedGeometryTypes(value = Point.class)
         Geometry location

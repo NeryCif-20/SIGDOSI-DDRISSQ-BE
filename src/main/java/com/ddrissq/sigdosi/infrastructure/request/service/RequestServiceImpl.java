@@ -1,18 +1,17 @@
 package com.ddrissq.sigdosi.infrastructure.request.service;
 
+import com.ddrissq.sigdosi.common.dto.Range;
 import com.ddrissq.sigdosi.common.exception.ResourceNotFoundException;
 import com.ddrissq.sigdosi.common.file.storage.model.StorageDirectoryDeletedEvent;
 import com.ddrissq.sigdosi.common.file.storage.model.StoragePath;
 import com.ddrissq.sigdosi.common.file.storage.model.StorageResource;
 import com.ddrissq.sigdosi.healthcarenetwork.healthfacility.model.HealthFacility;
 import com.ddrissq.sigdosi.healthcarenetwork.healthfacility.service.HealthFacilityService;
-import com.ddrissq.sigdosi.infrastructure.request.dto.RequestCreateRequest;
-import com.ddrissq.sigdosi.infrastructure.request.dto.RequestResponse;
-import com.ddrissq.sigdosi.infrastructure.request.dto.RequestSearchRequest;
-import com.ddrissq.sigdosi.infrastructure.request.dto.RequestUpdateRequest;
+import com.ddrissq.sigdosi.infrastructure.request.dto.*;
 import com.ddrissq.sigdosi.infrastructure.request.error.RequestErrorDescriptor;
 import com.ddrissq.sigdosi.infrastructure.request.mapper.RequestMapper;
 import com.ddrissq.sigdosi.infrastructure.request.model.Request;
+import com.ddrissq.sigdosi.infrastructure.request.model.RequestRanges;
 import com.ddrissq.sigdosi.infrastructure.request.repository.RequestRepository;
 import com.ddrissq.sigdosi.infrastructure.request.specification.RequestSpecification;
 import lombok.RequiredArgsConstructor;
@@ -23,6 +22,8 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.Year;
 import java.util.UUID;
 
@@ -76,11 +77,18 @@ public class RequestServiceImpl implements RequestService {
         Specification<Request> spec = Specification.allOf(
                 Specification.anyOf(
                         RequestSpecification.hasReferenceCode(request.search()),
-                        RequestSpecification.hasCommunityName(request.search()),
-                        RequestSpecification.hasRissName(request.search())),
+                        RequestSpecification.hasRequesterName(request.search()),
+                        RequestSpecification.hasRequesterPhoneNumber(request.search()),
+                        RequestSpecification.hasRequesterEmail(request.search())),
+                RequestSpecification.hasDms(request.dms()),
+                RequestSpecification.hasRiss(request.riss()),
+                RequestSpecification.hasCommunity(request.communities()),
+                RequestSpecification.hasHealthFacility(request.healthFacilities()),
                 RequestSpecification.hasStatus(request.status()),
                 RequestSpecification.aproximateCostBetween(
                         request.minAproximateCost(), request.maxAproximateCost()),
+                RequestSpecification.roomsToExpandBetween(
+                        request.minRoomsToExpand(), request.maxRoomsToExpand()),
                 RequestSpecification.requestedDateBetween(
                         request.minRequestedDate(), request.maxRequestedDate()));
         return repository.findAll(spec, pageable)
@@ -99,6 +107,25 @@ public class RequestServiceImpl implements RequestService {
         return repository.findByIdForAttachment(id)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         RequestErrorDescriptor.NOT_FOUND));
+    }
+
+    @Override
+    public RequestFiltersResponse getFilters() {
+        RequestRanges ranges = repository.findRequestsRanges();
+        return RequestFiltersResponse.builder()
+                .aproximateCost(Range.<BigDecimal>builder()
+                        .min(ranges.minAproximateCost())
+                        .max(ranges.maxAproximateCost())
+                        .build())
+                .roomsToExpand(Range.<Short>builder()
+                        .min(ranges.minRoomsToExpand())
+                        .max(ranges.maxRoomsToExpand())
+                        .build())
+                .requestedDate(Range.<LocalDate>builder()
+                        .min(ranges.minRequestedDate())
+                        .max(ranges.maxRequestedDate())
+                        .build())
+                .build();
     }
 
     private String generateReferenceCode() {
