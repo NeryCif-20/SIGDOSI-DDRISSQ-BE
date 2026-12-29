@@ -1,12 +1,10 @@
 package com.ddrissq.sigdosi.iam.permission.controller;
 
-import com.ddrissq.sigdosi.iam.permission.dto.PermissionCreateRequest;
 import com.ddrissq.sigdosi.iam.permission.dto.PermissionResponse;
 import com.ddrissq.sigdosi.iam.permission.dto.PermissionSearchRequest;
-import com.ddrissq.sigdosi.iam.permission.dto.PermissionUpdateRequest;
 import com.ddrissq.sigdosi.iam.permission.service.PermissionService;
-import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
@@ -22,6 +20,7 @@ public class PermissionController {
 
     private final PermissionService service;
 
+    @PreAuthorize("hasAuthority('PERMISSIONS_READ')")
     @GetMapping(path = "/{id}")
     public ResponseEntity<PermissionResponse> get(
             @PathVariable UUID id) {
@@ -29,33 +28,13 @@ public class PermissionController {
         return ResponseEntity.status(HttpStatus.OK).body(response);
     }
 
-    @PostMapping
-    public ResponseEntity<PermissionResponse> create(
-            @RequestBody @Valid PermissionCreateRequest request) {
-        PermissionResponse response = service.create(request);
-        return ResponseEntity.status(HttpStatus.CREATED).body(response);
-    }
-
-    @PatchMapping(path = "/{id}")
-    public ResponseEntity<PermissionResponse> update(
-            @PathVariable UUID id,
-            @RequestBody @Valid PermissionUpdateRequest request) {
-        PermissionResponse response = service.update(id, request);
-        return ResponseEntity.status(HttpStatus.OK).body(response);
-    }
-
+    @PreAuthorize("hasAnyAuthority('PERMISSIONS_READ', 'ROLES_READ', 'ROLES_CREATE', 'ROLES_UPDATE')")
     @GetMapping
     public ResponseEntity<Page<PermissionResponse>> getAll(
             PermissionSearchRequest request,
             Pageable pageable) {
         Page<PermissionResponse> response = service.getAll(request, pageable);
         return ResponseEntity.status(HttpStatus.OK).body(response);
-    }
-
-    @DeleteMapping(path = "/{id}")
-    public ResponseEntity<Void> delete(@PathVariable UUID id) {
-        service.delete(id);
-        return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
     }
 
 }

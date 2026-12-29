@@ -190,9 +190,10 @@ public class StorageServiceImpl implements StorageService {
     }
 
     private Resource loadResource(String path) {
-        Path file = getPath().resolve(path).normalize();
+        Path root = getPath();
+        Path file = root.resolve(path).normalize();
         Resource resource = new FileSystemResource(file);
-        if (!resource.exists()) {
+        if (!file.startsWith(root) || !Files.isRegularFile(file) || !isInside(root, file)) {
             throw new ResourceNotFoundException(
                     StorageErrorDescriptor.NOT_FOUND);
         }
@@ -201,6 +202,14 @@ public class StorageServiceImpl implements StorageService {
                     StorageErrorDescriptor.LOAD_FAILED);
         }
         return resource;
+    }
+
+    private boolean isInside(Path root, Path file) {
+        try {
+            return file.toRealPath().startsWith(root.toRealPath());
+        } catch (IOException ex) {
+            return false;
+        }
     }
 
     private FileMetadata getMetadata(Resource resource)

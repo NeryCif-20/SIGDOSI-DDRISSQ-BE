@@ -25,7 +25,7 @@ public record UserUpdateRequest(
         @NullableNotBlank
         @Size(min = 1, max = 50, message = ValidationError.SIZE)
         String lastName,
-        @Pattern(regexp = "^\\d{8}$", message = ValidationError.PHONE_NUMBER_PATTERN)
+        @Pattern(regexp = "^(\\d{8})?$", message = ValidationError.PHONE_NUMBER_PATTERN)
         String phoneNumber,
         UUID role
 ) implements UserUpdateData {

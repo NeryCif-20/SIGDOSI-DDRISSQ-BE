@@ -1,16 +1,11 @@
 package com.ddrissq.sigdosi.iam.permission.service;
 
-import com.ddrissq.sigdosi.common.exception.ResourceAlreadyExistsException;
 import com.ddrissq.sigdosi.common.exception.ResourceNotFoundException;
-import com.ddrissq.sigdosi.common.util.ValueResolver;
-import com.ddrissq.sigdosi.iam.permission.dto.PermissionCreateRequest;
 import com.ddrissq.sigdosi.iam.permission.dto.PermissionResponse;
 import com.ddrissq.sigdosi.iam.permission.dto.PermissionSearchRequest;
-import com.ddrissq.sigdosi.iam.permission.dto.PermissionUpdateRequest;
 import com.ddrissq.sigdosi.iam.permission.error.PermissionErrorDescriptor;
 import com.ddrissq.sigdosi.iam.permission.mapper.PermissionMapper;
 import com.ddrissq.sigdosi.iam.permission.model.Permission;
-import com.ddrissq.sigdosi.iam.permission.model.PermissionAction;
 import com.ddrissq.sigdosi.iam.permission.repository.PermissionRepository;
 import com.ddrissq.sigdosi.iam.permission.specification.PermissionSpecification;
 import lombok.RequiredArgsConstructor;
@@ -38,38 +33,12 @@ public class PermissionServiceImpl implements PermissionService {
     }
 
     @Override
-    public PermissionResponse create(PermissionCreateRequest request) {
-        validateUniqueModuleAction(request.module(), request.action());
-        Permission permission = mapper.toPermission(request);
-        Permission savedPermission = repository.save(permission);
-        return mapper.toResponse(savedPermission);
-    }
-
-    @Override
-    public PermissionResponse update(UUID id, PermissionUpdateRequest request) {
-        Permission permission = getByIdOrThrow(id);
-        String module = ValueResolver.resolve(
-                request.module(), permission.getModule());
-        PermissionAction action = ValueResolver.resolve(
-                request.action(), permission.getAction());
-        validateUniqueModuleAction(module, action, id);
-        mapper.updatePermission(request, permission);
-        return mapper.toResponse(permission);
-    }
-
-    @Override
     public Page<PermissionResponse> getAll(PermissionSearchRequest request, Pageable pageable) {
         Specification<Permission> spec = Specification.allOf(
                 PermissionSpecification.hasModule(request.search()),
                 PermissionSpecification.hasAction(request.actions()));
         return repository.findAll(spec, pageable)
                 .map(mapper::toResponse);
-    }
-
-    @Override
-    public void delete(UUID id) {
-        Permission permission = getByIdOrThrow(id);
-        repository.delete(permission);
     }
 
     @Override
@@ -83,20 +52,6 @@ public class PermissionServiceImpl implements PermissionService {
     public List<Permission> getAllById(List<UUID> ids) {
         List<Permission> permissions = repository.findAllById(ids);
         return List.copyOf(permissions);
-    }
-
-    private void validateUniqueModuleAction(String module, PermissionAction action) {
-        validateUniqueModuleAction(module, action, null);
-    }
-
-    private void validateUniqueModuleAction(String module, PermissionAction action, UUID id) {
-        boolean exists = id == null
-                ? repository.existsByModuleIgnoreCaseAndAction(module.trim(), action)
-                : repository.existsByModuleIgnoreCaseAndActionAndIdNot(module.trim(), action, id);
-        if (exists) {
-            throw new ResourceAlreadyExistsException(
-                    PermissionErrorDescriptor.ALREADY_EXISTS);
-        }
     }
 
 }

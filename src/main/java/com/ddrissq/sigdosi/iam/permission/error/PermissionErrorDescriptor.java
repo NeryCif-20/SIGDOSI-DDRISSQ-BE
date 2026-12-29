@@ -7,8 +7,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public enum PermissionErrorDescriptor implements ErrorDescriptor {
 
-    NOT_FOUND("error.permission.not-found", ErrorTitle.RESOURCE_NOT_FOUND),
-    ALREADY_EXISTS("error.permission.already-exists", ErrorTitle.RESOURCE_ALREADY_EXISTS);
+    NOT_FOUND("error.permission.not-found", ErrorTitle.RESOURCE_NOT_FOUND);
 
     private final String messageKey;
     private final ErrorTitle errorTitle;

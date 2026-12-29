@@ -7,6 +7,7 @@ import com.ddrissq.sigdosi.infrastructure.catalog.buildingmaterial.dto.BuildingM
 import com.ddrissq.sigdosi.infrastructure.catalog.buildingmaterial.service.BuildingMaterialService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
@@ -22,6 +23,7 @@ public class BuildingMaterialController {
 
     private final BuildingMaterialService service;
 
+    @PreAuthorize("hasAuthority('BUILDING_MATERIALS_READ')")
     @GetMapping(path = "/{id}")
     public ResponseEntity<BuildingMaterialResponse> get(
             @PathVariable UUID id) {
@@ -30,6 +32,7 @@ public class BuildingMaterialController {
                 .body(response);
     }
 
+    @PreAuthorize("hasAuthority('BUILDING_MATERIALS_CREATE')")
     @PostMapping
     public ResponseEntity<BuildingMaterialResponse> create(
             @RequestBody @Valid BuildingMaterialCreateRequest request) {
@@ -38,6 +41,7 @@ public class BuildingMaterialController {
                 .body(response);
     }
 
+    @PreAuthorize("hasAuthority('BUILDING_MATERIALS_UPDATE')")
     @PatchMapping(path = "/{id}")
     public ResponseEntity<BuildingMaterialResponse> update(
             @PathVariable UUID id,
@@ -47,6 +51,9 @@ public class BuildingMaterialController {
                 .body(response);
     }
 
+    @PreAuthorize("hasAnyAuthority('BUILDING_MATERIALS_READ', 'FACILITY_ELEMENTS_READ', "
+            + "'FACILITY_ELEMENTS_CREATE', 'FACILITY_ELEMENTS_UPDATE', "
+            + "'REQUEST_ELEMENTS_CREATE', 'REQUEST_ELEMENTS_UPDATE')")
     @GetMapping
     public ResponseEntity<Page<BuildingMaterialResponse>> getAll(
             BuildingMaterialSearchRequest request,

@@ -9,6 +9,7 @@ import com.ddrissq.sigdosi.iam.exception.AuthenticationException;
 import com.ddrissq.sigdosi.common.hash.service.HashService;
 import com.ddrissq.sigdosi.iam.security.securetoken.service.SecureTokenService;
 import com.ddrissq.sigdosi.iam.user.model.User;
+import com.ddrissq.sigdosi.iam.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,6 +25,7 @@ public class FlowTokenServiceImpl implements FlowTokenService {
     private final SecureTokenService tokenService;
     private final AuthProperties props;
     private final HashService hashService;
+    private final UserRepository userRepository;
 
     @Override
     public FlowTokenCreateResult create(User user) {
@@ -46,6 +48,8 @@ public class FlowTokenServiceImpl implements FlowTokenService {
     @Override
     public FlowToken getByTokenOrThrow(String token) {
         String tokenHash = hashService.digestHex(token,  "SHA-256");
+        repository.findUserIdByTokenHash(tokenHash)
+                .ifPresent(userRepository::findSharedById);
         return repository
                 .findValidByTokenHashAndStep(tokenHash)
                 .orElseThrow(() -> new AuthenticationException(

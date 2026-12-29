@@ -5,6 +5,7 @@ import com.ddrissq.sigdosi.iam.error.IamErrorDescriptor;
 import com.ddrissq.sigdosi.iam.exception.AuthenticationException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
@@ -31,12 +32,12 @@ public class JwtCurrentUserProviderImpl implements CurrentUserProvider {
 
     @Override
     public List<String> getAuthorities() {
-        List<String> authorities = getJwt().getClaimAsStringList("authorities");
-        if (authorities == null) {
-            throw new AuthenticationException(
-                    IamErrorDescriptor.TOKEN_INVALID);
-        }
-        return authorities;
+        return SecurityContextHolder.getContext()
+                .getAuthentication()
+                .getAuthorities()
+                .stream()
+                .map(GrantedAuthority::getAuthority)
+                .toList();
     }
 
     private Jwt getJwt() {

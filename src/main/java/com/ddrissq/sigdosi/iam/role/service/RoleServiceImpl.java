@@ -4,6 +4,10 @@ import com.ddrissq.sigdosi.common.exception.BusinessRuleException;
 import com.ddrissq.sigdosi.common.exception.ResourceAlreadyExistsException;
 import com.ddrissq.sigdosi.common.exception.ResourceNotFoundException;
 import com.ddrissq.sigdosi.common.util.ValueResolver;
+import com.ddrissq.sigdosi.iam.error.IamErrorDescriptor;
+import com.ddrissq.sigdosi.iam.exception.AuthorizationException;
+import com.ddrissq.sigdosi.iam.security.authorization.PrivilegePolicy;
+import com.ddrissq.sigdosi.iam.permission.model.Permission;
 import com.ddrissq.sigdosi.iam.permission.service.PermissionService;
 import com.ddrissq.sigdosi.iam.role.dto.RoleCreateRequest;
 import com.ddrissq.sigdosi.iam.role.dto.RoleResponse;
@@ -22,6 +26,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 @RequiredArgsConstructor
@@ -32,6 +37,7 @@ public class RoleServiceImpl implements RoleService{
     private final RoleRepository repository;
     private final RoleMapper mapper;
     private final PermissionService permissionService;
+    private final PrivilegePolicy privilegePolicy;
 
     @Override
     public RoleResponse get(UUID id) {
@@ -41,27 +47,39 @@ public class RoleServiceImpl implements RoleService{
 
     @Override
     public RoleResponse create(RoleCreateRequest request) {
+        PrivilegePolicy.Actor actor = privilegePolicy.lockAndLoadActor("ROLES_CREATE");
         validateUniqueName(request.name());
         Role role = mapper.toRole(request);
         updatePermissions(request.permissions(), role);
+        actor.requireCovers(role);
         Role savedRole = repository.save(role);
         return mapper.toResponse(savedRole);
     }
 
     @Override
     public RoleResponse update(UUID id, RoleUpdateRequest request) {
+        PrivilegePolicy.Actor actor = privilegePolicy.lockAndLoadActor("ROLES_UPDATE");
         Role role = getByIdOrThrow(id);
+        requireManageable(actor, role);
         String name = ValueResolver.resolve(
                 request.name(), role.getName());
         validateUniqueName(name, id);
+        boolean assignedToPeers = actor.isEquivalentTo(role) && repository.existsUsersByRoleId(id);
+        Set<Permission> previousPermissions = role.getPermissions();
         mapper.updateRole(request, role);
         updatePermissions(request.permissions(), role);
+        if (assignedToPeers && !role.getPermissions().equals(previousPermissions)) {
+            throw new AuthorizationException(IamErrorDescriptor.PEER_MODIFICATION_FORBIDDEN);
+        }
+        actor.requireCovers(role);
         return mapper.toResponse(role);
     }
 
     @Override
     public void delete(UUID id) {
+        PrivilegePolicy.Actor actor = privilegePolicy.lockAndLoadActor("ROLES_DELETE");
         Role role = getByIdOrThrow(id);
+        requireManageable(actor, role);
         if (repository.existsUsersByRoleId(id)) {
             throw new BusinessRuleException(RoleErrorDescriptor.DELETE_FORBIDDEN);
         }
@@ -85,6 +103,13 @@ public class RoleServiceImpl implements RoleService{
                         RoleErrorDescriptor.NOT_FOUND));
     }
 
+    private void requireManageable(PrivilegePolicy.Actor actor, Role role) {
+        if (actor.roleId().equals(role.getId())) {
+            throw new AuthorizationException(IamErrorDescriptor.SELF_MODIFICATION_FORBIDDEN);
+        }
+        actor.requireCovers(role);
+    }
+
     private void validateUniqueName(String name) {
         validateUniqueName(name, null);
     }
@@ -100,7 +125,7 @@ public class RoleServiceImpl implements RoleService{
     }
 
     private void updatePermissions(List<UUID> ids, Role role) {
-        if (ids != null && !ids.isEmpty()) {
+        if (ids != null) {
             role.setPermissions(permissionService.getAllById(ids));
         }
     }

@@ -7,6 +7,7 @@ import com.ddrissq.sigdosi.infrastructure.technicaldocumentation.plantype.dto.Pl
 import com.ddrissq.sigdosi.infrastructure.technicaldocumentation.plantype.service.PlanTypeService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
@@ -22,6 +23,7 @@ public class PlanTypeController {
 
     private final PlanTypeService service;
 
+    @PreAuthorize("hasAuthority('PLAN_TYPES_READ')")
     @GetMapping(path = "/{id}")
     public ResponseEntity<PlanTypeResponse> get(
             @PathVariable UUID id) {
@@ -30,6 +32,7 @@ public class PlanTypeController {
                 .body(response);
     }
 
+    @PreAuthorize("hasAuthority('PLAN_TYPES_CREATE')")
     @PostMapping
     public ResponseEntity<PlanTypeResponse> create(
             @RequestBody @Valid PlanTypeCreateRequest request) {
@@ -38,6 +41,7 @@ public class PlanTypeController {
                 .body(response);
     }
 
+    @PreAuthorize("hasAuthority('PLAN_TYPES_UPDATE')")
     @PatchMapping(path = "/{id}")
     public ResponseEntity<PlanTypeResponse> update(
             @PathVariable UUID id,
@@ -47,6 +51,7 @@ public class PlanTypeController {
                 .body(response);
     }
 
+    @PreAuthorize("hasAnyAuthority('PLAN_TYPES_READ', 'PLANS_READ', 'PLANS_CREATE', 'PLANS_UPDATE')")
     @GetMapping
     public ResponseEntity<Page<PlanTypeResponse>> getAll(
             PlanTypeSearchRequest request,

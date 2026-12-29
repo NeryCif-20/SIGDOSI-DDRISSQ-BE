@@ -6,6 +6,7 @@ import com.ddrissq.sigdosi.iam.permission.repository.PermissionRepository;
 import com.ddrissq.sigdosi.iam.permission.support.PermissionTestData;
 import com.ddrissq.sigdosi.shared.annotation.JpaTest;
 import lombok.RequiredArgsConstructor;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -24,6 +25,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 class PermissionSpecificationTest {
 
     private final PermissionRepository repository;
+
+    @BeforeEach
+    void removeSeededCatalog() {
+        repository.deleteAll();
+        repository.flush();
+    }
 
     @Test
     @DisplayName(value = "Filtra ignorando mayúsculas y espacios cuando se proporciona un módulo válido")

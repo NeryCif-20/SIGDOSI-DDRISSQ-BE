@@ -7,6 +7,7 @@ import com.ddrissq.sigdosi.infrastructure.technicaldocumentation.facilityelement
 import com.ddrissq.sigdosi.infrastructure.technicaldocumentation.facilityelement.service.FacilityElementService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -21,6 +22,7 @@ public class FacilityElementController {
 
     private final FacilityElementService service;
 
+    @PreAuthorize("hasAuthority('FACILITY_ELEMENTS_READ')")
     @GetMapping
     public ResponseEntity<List<FacilityElementResponse>> get(
             @PathVariable UUID healthFacilityId, FacilityElementSearchRequest request) {
@@ -29,6 +31,7 @@ public class FacilityElementController {
                 .body(response);
     }
 
+    @PreAuthorize("hasAuthority('FACILITY_ELEMENTS_CREATE')")
     @PostMapping
     public ResponseEntity<FacilityElementResponse> create(
             @PathVariable UUID healthFacilityId,
@@ -38,6 +41,7 @@ public class FacilityElementController {
                 .body(response);
     }
 
+    @PreAuthorize("hasAuthority('FACILITY_ELEMENTS_UPDATE')")
     @PatchMapping(path = "/{id}")
     public ResponseEntity<FacilityElementResponse> update(
             @PathVariable UUID healthFacilityId,
@@ -48,6 +52,7 @@ public class FacilityElementController {
                 .body(response);
     }
 
+    @PreAuthorize("hasAuthority('FACILITY_ELEMENTS_DELETE')")
     @DeleteMapping(path = "/{id}")
     public ResponseEntity<Void> delete(
             @PathVariable UUID healthFacilityId,

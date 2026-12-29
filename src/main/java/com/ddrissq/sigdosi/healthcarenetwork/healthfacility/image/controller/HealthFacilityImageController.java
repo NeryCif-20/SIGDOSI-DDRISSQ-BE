@@ -5,6 +5,7 @@ import com.ddrissq.sigdosi.healthcarenetwork.healthfacility.image.dto.HealthFaci
 import com.ddrissq.sigdosi.healthcarenetwork.healthfacility.image.service.HealthFacilityImageService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -19,6 +20,7 @@ public class HealthFacilityImageController {
 
     private final HealthFacilityImageService service;
 
+    @PreAuthorize("hasAuthority('HEALTH_FACILITIES_READ')")
     @GetMapping
     public ResponseEntity<List<HealthFacilityImageResponse>> get(
             @PathVariable UUID healthFacilityId) {
@@ -27,6 +29,7 @@ public class HealthFacilityImageController {
                 .body(response);
     }
 
+    @PreAuthorize("hasAuthority('FACILITY_IMAGES_CREATE')")
     @PostMapping
     public ResponseEntity<HealthFacilityImageResponse> create(
             @PathVariable UUID healthFacilityId,
@@ -36,6 +39,7 @@ public class HealthFacilityImageController {
                 .body(response);
     }
 
+    @PreAuthorize("hasAuthority('FACILITY_IMAGES_DELETE')")
     @DeleteMapping(path = "/{id}")
     public ResponseEntity<Void> delete(@PathVariable UUID healthFacilityId, @PathVariable UUID id ) {
         service.delete(healthFacilityId, id);

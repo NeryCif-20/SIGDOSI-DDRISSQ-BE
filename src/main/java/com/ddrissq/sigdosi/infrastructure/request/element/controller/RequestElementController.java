@@ -6,6 +6,7 @@ import com.ddrissq.sigdosi.infrastructure.request.element.dto.RequestElementUpda
 import com.ddrissq.sigdosi.infrastructure.request.element.service.RequestElementService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -20,6 +21,7 @@ public class RequestElementController {
 
     private final RequestElementService service;
 
+    @PreAuthorize("hasAuthority('REQUEST_ELEMENTS_READ')")
     @GetMapping(path = "/{id}")
     public ResponseEntity<RequestElementResponse> get(
             @PathVariable UUID requestId,
@@ -29,6 +31,7 @@ public class RequestElementController {
                 .body(response);
     }
 
+    @PreAuthorize("hasAuthority('REQUEST_ELEMENTS_READ')")
     @GetMapping
     public ResponseEntity<List<RequestElementResponse>> getAll(
             @PathVariable UUID requestId) {
@@ -37,6 +40,7 @@ public class RequestElementController {
                 .body(response);
     }
 
+    @PreAuthorize("hasAuthority('REQUEST_ELEMENTS_CREATE')")
     @PostMapping
     public ResponseEntity<RequestElementResponse> create(
             @PathVariable UUID requestId,
@@ -46,6 +50,7 @@ public class RequestElementController {
                 .body(response);
     }
 
+    @PreAuthorize("hasAuthority('REQUEST_ELEMENTS_UPDATE')")
     @PatchMapping(path = "/{id}")
     public ResponseEntity<RequestElementResponse> update(
             @PathVariable UUID requestId,
@@ -56,6 +61,7 @@ public class RequestElementController {
                 .body(response);
     }
 
+    @PreAuthorize("hasAuthority('REQUEST_ELEMENTS_DELETE')")
     @DeleteMapping(path = "/{id}")
     public ResponseEntity<Void> delete(
             @PathVariable UUID requestId,

@@ -4,6 +4,7 @@ import com.ddrissq.sigdosi.healthcarenetwork.healthfacility.dto.*;
 import com.ddrissq.sigdosi.healthcarenetwork.healthfacility.service.HealthFacilityService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
@@ -19,6 +20,7 @@ public class HealthFacilityController {
 
     private final HealthFacilityService service;
 
+    @PreAuthorize("hasAuthority('HEALTH_FACILITIES_READ')")
     @GetMapping(path = "filters")
     public ResponseEntity<HealthFacilityFiltersResponse> getFilters() {
         HealthFacilityFiltersResponse response = service.getFilters();
@@ -26,6 +28,7 @@ public class HealthFacilityController {
                 .body(response);
     }
 
+    @PreAuthorize("hasAuthority('HEALTH_FACILITIES_READ')")
     @GetMapping(path = "/{id}")
     public ResponseEntity<HealthFacilityResponse> get(
             @PathVariable UUID id) {
@@ -34,6 +37,7 @@ public class HealthFacilityController {
                 .body(response);
     }
 
+    @PreAuthorize("hasAuthority('HEALTH_FACILITIES_CREATE')")
     @PostMapping
     public ResponseEntity<HealthFacilityResponse> create(
             @RequestBody @Valid HealthFacilityCreateRequest request) {
@@ -42,6 +46,7 @@ public class HealthFacilityController {
                 .body(response);
     }
 
+    @PreAuthorize("hasAuthority('HEALTH_FACILITIES_UPDATE')")
     @PatchMapping(path = "/{id}")
     public ResponseEntity<HealthFacilityResponse> update(
             @PathVariable UUID id,
@@ -51,6 +56,8 @@ public class HealthFacilityController {
                 .body(response);
     }
 
+    @PreAuthorize("hasAnyAuthority('HEALTH_FACILITIES_READ', 'REQUESTS_READ', "
+            + "'REQUESTS_CREATE')")
     @GetMapping
     public ResponseEntity<Page<HealthFacilityResponse>> getAll(
             @Valid HealthFacilitySearchRequest request,

@@ -18,7 +18,7 @@ public interface RequestRepository extends JpaRepository<Request, UUID>, JpaSpec
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT r FROM Request r WHERE r.id = :id")
-    Optional<Request> findByIdForAttachment(UUID id);
+    Optional<Request> findLockedById(UUID id);
 
     @Query("""
         SELECT new com.ddrissq.sigdosi.infrastructure.request.model.RequestRanges(

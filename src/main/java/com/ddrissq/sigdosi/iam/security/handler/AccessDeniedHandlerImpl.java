@@ -16,6 +16,7 @@ import tools.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 
 @RequiredArgsConstructor
@@ -32,6 +33,7 @@ public class AccessDeniedHandlerImpl implements AccessDeniedHandler {
             AccessDeniedException exception) throws IOException {
         response.setStatus(HttpServletResponse.SC_FORBIDDEN);
         response.setContentType(MediaType.APPLICATION_PROBLEM_JSON.toString());
+        response.setCharacterEncoding(StandardCharsets.UTF_8.name());
         response.getWriter().write(buildResponse(request.getRequestURI()));
     }
 

@@ -6,6 +6,7 @@ import com.ddrissq.sigdosi.infrastructure.request.comment.dto.RequestCommentUpda
 import com.ddrissq.sigdosi.infrastructure.request.comment.service.RequestCommentService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -20,23 +21,16 @@ public class RequestCommentController {
 
     private final RequestCommentService service;
 
+    @PreAuthorize("hasAuthority('REQUEST_COMMENTS_READ')")
     @GetMapping
-    public ResponseEntity<List<RequestCommentResponse>> getByRequestId(
+    public ResponseEntity<List<RequestCommentResponse>> getAll(
             @PathVariable UUID requestId) {
-        List<RequestCommentResponse> response = service.getByRequestAndParentIsNull(requestId);
+        List<RequestCommentResponse> response = service.getAll(requestId);
         return ResponseEntity.status(HttpStatus.OK)
                 .body(response);
     }
 
-    @GetMapping(path = "/{id}/replies")
-    public ResponseEntity<List<RequestCommentResponse>> getReplies(
-            @PathVariable UUID requestId,
-            @PathVariable UUID id) {
-        List<RequestCommentResponse> response = service.getReplies(requestId, id);
-        return ResponseEntity.status(HttpStatus.OK)
-                .body(response);
-    }
-
+    @PreAuthorize("hasAuthority('REQUEST_COMMENTS_CREATE')")
     @PostMapping
     public ResponseEntity<RequestCommentResponse> create(
             @PathVariable UUID requestId,
@@ -46,6 +40,7 @@ public class RequestCommentController {
                 .body(response);
     }
 
+    @PreAuthorize("hasAuthority('REQUEST_COMMENTS_UPDATE')")
     @PatchMapping(path = "/{id}")
     public ResponseEntity<RequestCommentResponse> update(
             @PathVariable UUID requestId,
@@ -56,6 +51,7 @@ public class RequestCommentController {
                 .body(response);
     }
 
+    @PreAuthorize("hasAuthority('REQUEST_COMMENTS_DELETE')")
     @DeleteMapping(path = "/{id}")
     public ResponseEntity<Void> delete(
             @PathVariable UUID requestId,

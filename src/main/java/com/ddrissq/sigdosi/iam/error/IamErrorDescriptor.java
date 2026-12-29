@@ -12,7 +12,10 @@ public enum IamErrorDescriptor implements ErrorDescriptor {
     CREDENTIALS_INVALID("error.authentication.credentials.invalid", ErrorTitle.AUTHENTICATION),
     TOKEN_EXPIRED("error.authentication.token.expired", ErrorTitle.AUTHENTICATION),
     TOKEN_INVALID("error.authentication.token.invalid", ErrorTitle.AUTHENTICATION),
-    ACCESS_DENIED("error.authorization.access.denied", ErrorTitle.AUTHORIZATION);
+    ACCESS_DENIED("error.authorization.access.denied", ErrorTitle.AUTHORIZATION),
+    PRIVILEGE_EXCEEDED("error.authorization.privilege.exceeded", ErrorTitle.AUTHORIZATION),
+    SELF_MODIFICATION_FORBIDDEN("error.authorization.self-modification", ErrorTitle.AUTHORIZATION),
+    PEER_MODIFICATION_FORBIDDEN("error.authorization.peer-modification", ErrorTitle.AUTHORIZATION);
 
     private final String messageKey;
     private final ErrorTitle errorTitle;

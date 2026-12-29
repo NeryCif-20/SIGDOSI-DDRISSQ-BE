@@ -33,7 +33,7 @@ CREATE TABLE request_element
     updated_at           TIMESTAMPTZ  NOT NULL,
     PRIMARY KEY (id),
     CONSTRAINT FK_request_TO_request_element
-        FOREIGN KEY (request_id) REFERENCES request (id),
+        FOREIGN KEY (request_id) REFERENCES request (id) ON DELETE CASCADE,
     CONSTRAINT FK_building_element_TO_request_element
         FOREIGN KEY (building_element_id) REFERENCES building_element (id),
     CONSTRAINT FK_building_material_TO_request_element
@@ -49,7 +49,7 @@ CREATE TABLE request_attachment
     updated_at           TIMESTAMPTZ  NOT NULL,
     PRIMARY KEY (id),
     CONSTRAINT FK_request_TO_request_image
-        FOREIGN KEY (request_id) REFERENCES request (id)
+        FOREIGN KEY (request_id) REFERENCES request (id) ON DELETE CASCADE
 );
 
 CREATE TABLE request_comment
@@ -58,7 +58,7 @@ CREATE TABLE request_comment
     user_account_id UUID      NOT NULL,
     request_id      UUID      NOT NULL,
     request_comment_id       UUID      ,
-    content         TEXT      NOT NULL,
+    content         TEXT,
     deleted         BOOLEAN   NOT NULL,
     created_at      TIMESTAMPTZ NOT NULL,
     updated_at      TIMESTAMPTZ NOT NULL,
@@ -66,7 +66,7 @@ CREATE TABLE request_comment
     CONSTRAINT FK_user_account_TO_request_comment
         FOREIGN KEY (user_account_id) REFERENCES user_account (id),
     CONSTRAINT FK_request_TO_request_comment
-        FOREIGN KEY (request_id) REFERENCES request (id),
+        FOREIGN KEY (request_id) REFERENCES request (id) ON DELETE CASCADE,
     CONSTRAINT FK_request_comment_TO_request_comment
             FOREIGN KEY (request_comment_id) REFERENCES request_comment (id)
 );

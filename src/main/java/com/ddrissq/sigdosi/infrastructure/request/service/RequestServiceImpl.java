@@ -7,11 +7,13 @@ import com.ddrissq.sigdosi.common.file.storage.model.StoragePath;
 import com.ddrissq.sigdosi.common.file.storage.model.StorageResource;
 import com.ddrissq.sigdosi.healthcarenetwork.healthfacility.model.HealthFacility;
 import com.ddrissq.sigdosi.healthcarenetwork.healthfacility.service.HealthFacilityService;
+import com.ddrissq.sigdosi.iam.security.provider.CurrentUserProvider;
 import com.ddrissq.sigdosi.infrastructure.request.dto.*;
 import com.ddrissq.sigdosi.infrastructure.request.error.RequestErrorDescriptor;
 import com.ddrissq.sigdosi.infrastructure.request.mapper.RequestMapper;
 import com.ddrissq.sigdosi.infrastructure.request.model.Request;
 import com.ddrissq.sigdosi.infrastructure.request.model.RequestRanges;
+import com.ddrissq.sigdosi.infrastructure.request.model.RequestStatus;
 import com.ddrissq.sigdosi.infrastructure.request.repository.RequestRepository;
 import com.ddrissq.sigdosi.infrastructure.request.specification.RequestSpecification;
 import lombok.RequiredArgsConstructor;
@@ -19,13 +21,16 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.Year;
+import java.util.Objects;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 @RequiredArgsConstructor
 @Service
@@ -36,6 +41,7 @@ public class RequestServiceImpl implements RequestService {
     private final RequestMapper mapper;
     private final HealthFacilityService healthFacilityService;
     private final ApplicationEventPublisher eventPublisher;
+    private final CurrentUserProvider currentUserProvider;
 
     @Override
     public RequestResponse get(UUID id) {
@@ -45,6 +51,9 @@ public class RequestServiceImpl implements RequestService {
 
     @Override
     public RequestResponse create(RequestCreateRequest request) {
+        if (request.status() != RequestStatus.TO_DO) {
+            requireAuthority("REQUEST_STATUS_UPDATE");
+        }
         HealthFacility healthFacility = healthFacilityService.getByIdOrThrow(
                 request.healthFacility());
         Request newRequest = mapper.toRequest(request);
@@ -56,7 +65,13 @@ public class RequestServiceImpl implements RequestService {
 
     @Override
     public RequestResponse update(UUID id, RequestUpdateRequest request) {
-        Request currentRequest = getByIdOrThrow(id);
+        Request currentRequest = getLockedByIdOrThrow(id);
+        if (changesData(request)) {
+            requireAuthority("REQUESTS_UPDATE");
+        }
+        if (request.status() != null && request.status() != currentRequest.getStatus()) {
+            requireAuthority("REQUEST_STATUS_UPDATE");
+        }
         mapper.updateRequest(request, currentRequest);
         return mapper.toResponse(currentRequest);
     }
@@ -103,8 +118,8 @@ public class RequestServiceImpl implements RequestService {
     }
 
     @Override
-    public Request getByIdForAttachmentOrThrow(UUID id) {
-        return repository.findByIdForAttachment(id)
+    public Request getLockedByIdOrThrow(UUID id) {
+        return repository.findLockedById(id)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         RequestErrorDescriptor.NOT_FOUND));
     }
@@ -126,6 +141,26 @@ public class RequestServiceImpl implements RequestService {
                         .max(ranges.maxRequestedDate())
                         .build())
                 .build();
+    }
+
+    private boolean changesData(RequestUpdateRequest request) {
+        return Stream.of(
+                        request.requesterName(),
+                        request.requesterEmail(),
+                        request.requesterPhoneNumber(),
+                        request.requesterOfficialPosition(),
+                        request.requesterFunctionalPosition(),
+                        request.roomsToExpand(),
+                        request.aproximateCost(),
+                        request.notes(),
+                        request.requestedDate())
+                .anyMatch(Objects::nonNull);
+    }
+
+    private void requireAuthority(String authority) {
+        if (!currentUserProvider.getAuthorities().contains(authority)) {
+            throw new AccessDeniedException("Missing authority " + authority);
+        }
     }
 
     private String generateReferenceCode() {

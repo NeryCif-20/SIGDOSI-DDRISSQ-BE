@@ -7,6 +7,7 @@ import com.ddrissq.sigdosi.infrastructure.technicaldocumentation.plan.dto.PlanUp
 import com.ddrissq.sigdosi.infrastructure.technicaldocumentation.plan.service.PlanService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -21,6 +22,7 @@ public class PlanController {
 
     private final PlanService service;
 
+    @PreAuthorize("hasAuthority('PLANS_CREATE')")
     @PostMapping
     public ResponseEntity<PlanResponse> create(
             @PathVariable UUID healthFacilityId,
@@ -30,6 +32,7 @@ public class PlanController {
                 .body(response);
     }
 
+    @PreAuthorize("hasAuthority('PLANS_UPDATE')")
     @PatchMapping(path = "/{id}")
     public ResponseEntity<PlanResponse> update(
             @PathVariable UUID healthFacilityId,
@@ -40,6 +43,7 @@ public class PlanController {
                 .body(response);
     }
 
+    @PreAuthorize("hasAuthority('PLANS_DELETE')")
     @DeleteMapping(path = "/{id}")
     public ResponseEntity<Void> delete(
             @PathVariable UUID healthFacilityId,
@@ -49,6 +53,7 @@ public class PlanController {
                 .build();
     }
 
+    @PreAuthorize("hasAuthority('PLANS_READ')")
     @GetMapping
     public ResponseEntity<List<PlanResponse>> getAll(
             @PathVariable UUID healthFacilityId,

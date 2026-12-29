@@ -13,7 +13,7 @@ import java.lang.annotation.*;
 @Mapping(target = "profile.cui", source = "cui")
 @Mapping(target = "profile.firstName", source = "firstName", qualifiedByName = "capitalize")
 @Mapping(target = "profile.lastName", source = "lastName", qualifiedByName = "capitalize")
-@Mapping(target = "profile.phoneNumber", source = "phoneNumber")
+@Mapping(target = "profile.phoneNumber", source = "phoneNumber", qualifiedByName = "sanitizePlainText")
 @Mapping(target = "profile.fullName", ignore = true)
 public @interface UserUpdateMappings {
 }

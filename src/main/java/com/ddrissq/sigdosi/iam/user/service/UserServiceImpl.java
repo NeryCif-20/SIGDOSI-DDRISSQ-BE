@@ -8,8 +8,11 @@ import com.ddrissq.sigdosi.common.file.storage.model.StoragePath;
 import com.ddrissq.sigdosi.common.file.storage.model.StorageResource;
 import com.ddrissq.sigdosi.common.file.storage.service.StorageService;
 import com.ddrissq.sigdosi.common.util.ValueResolver;
+import com.ddrissq.sigdosi.iam.auth.refreshtoken.service.RefreshTokenService;
 import com.ddrissq.sigdosi.iam.error.IamErrorDescriptor;
 import com.ddrissq.sigdosi.iam.exception.AuthenticationException;
+import com.ddrissq.sigdosi.iam.exception.AuthorizationException;
+import com.ddrissq.sigdosi.iam.security.authorization.PrivilegePolicy;
 import com.ddrissq.sigdosi.iam.role.model.Role;
 import com.ddrissq.sigdosi.iam.role.service.RoleService;
 import com.ddrissq.sigdosi.iam.security.provider.CurrentUserProvider;
@@ -29,8 +32,11 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
+import java.util.Objects;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 @RequiredArgsConstructor
 @Service
@@ -44,6 +50,8 @@ public class UserServiceImpl implements UserService {
     private final CurrentUserProvider currentUserProvider;
     private final StorageService storage;
     private final ApplicationEventPublisher eventPublisher;
+    private final RefreshTokenService refreshTokenService;
+    private final PrivilegePolicy privilegePolicy;
 
     @Override
     public UserResponse get(UUID id) {
@@ -56,7 +64,9 @@ public class UserServiceImpl implements UserService {
         validateEmail(request.email());
         validateCui(request.cui());
         validatePhoneNumber(request.phoneNumber());
+        PrivilegePolicy.Actor actor = privilegePolicy.lockAndLoadActor("USERS_CREATE");
         Role role = roleService.getByIdOrThrow(request.role());
+        actor.requireCovers(role);
         String passwordHash = passwordEncoder.encode(UUID.randomUUID().toString());
         User user = mapper.toUser(request);
         UserProfile profile = mapper.toProfile(request);
@@ -70,15 +80,21 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public UserResponse update(UUID id, UserUpdateRequest request) {
-        User user = getByIdOrThrow(id);
+        PrivilegePolicy.Actor actor = privilegePolicy.lockAndLoadActor("USERS_UPDATE", "USER_STATUS_UPDATE");
+        User user = lockByIdOrThrow(id);
+        Role currentRole = user.getRole();
+        actor.requireCovers(currentRole);
         Role role = ValueResolver.resolveByKey(
                 request.role(),
-                user.getRole(),
+                currentRole,
                 Role::getId,
                 roleService::getByIdOrThrow);
-        user.setRole(role);
-        UserStatus newStatus = request.status();
         UserStatus currentStatus = user.getStatus();
+        UserStatus newStatus = ValueResolver.resolve(request.status(), currentStatus);
+        requireAllowedChanges(actor, id, currentRole, request, !role.getId().equals(currentRole.getId()),
+                newStatus != currentStatus);
+        actor.requireCovers(role);
+        user.setRole(role);
         boolean involvesPendingStatus = currentStatus == UserStatus.PENDING
                 || newStatus == UserStatus.PENDING;
         if (involvesPendingStatus) {
@@ -88,6 +104,9 @@ public class UserServiceImpl implements UserService {
                     newStatus);
         }
         user.setStatus(newStatus);
+        if (currentStatus == UserStatus.DISABLED || newStatus == UserStatus.DISABLED) {
+            refreshTokenService.revokeAllByUser(id);
+        }
         return updateUser(user, request);
     }
 
@@ -115,7 +134,7 @@ public class UserServiceImpl implements UserService {
     @Override
     public UserResponse update(UserProfileUpdateRequest request) {
         UUID id = currentUserProvider.getUserId();
-        User user = getByIdOrThrow(id);
+        User user = lockByIdOrThrow(id);
         return updateUser(user, request);
     }
 
@@ -155,7 +174,7 @@ public class UserServiceImpl implements UserService {
     @Override
     public void updatePassword(UserPasswordUpdateRequest request) {
         UUID id = currentUserProvider.getUserId();
-        User user = getByIdOrThrow(id);
+        User user = lockByIdOrThrow(id);
         if (!passwordEncoder.matches(request.currentPassword(), user.getPasswordHash())) {
             throw new AuthenticationException(
                     IamErrorDescriptor.CREDENTIALS_INVALID);
@@ -174,6 +193,42 @@ public class UserServiceImpl implements UserService {
     @Override
     public User getByEmailOrThrow(String email) {
         return repository.findByEmail(email)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        UserErrorDescriptor.NOT_FOUND));
+    }
+
+    private void requireAllowedChanges(
+            PrivilegePolicy.Actor actor,
+            UUID id,
+            Role currentRole,
+            UserUpdateRequest request,
+            boolean changesRole,
+            boolean changesStatus) {
+        boolean self = actor.userId().equals(id);
+        if ((changesRole || changesStatus) && self) {
+            throw new AuthorizationException(IamErrorDescriptor.SELF_MODIFICATION_FORBIDDEN);
+        }
+        boolean changesData = changesRole
+                || Stream.of(
+                        request.email(),
+                        request.cui(),
+                        request.firstName(),
+                        request.lastName(),
+                        request.phoneNumber())
+                .anyMatch(Objects::nonNull);
+        if (changesData && !self && actor.isEquivalentTo(currentRole)) {
+            throw new AuthorizationException(IamErrorDescriptor.PEER_MODIFICATION_FORBIDDEN);
+        }
+        if (changesData) {
+            actor.require("USERS_UPDATE");
+        }
+        if (changesStatus) {
+            actor.require("USER_STATUS_UPDATE");
+        }
+    }
+
+    private User lockByIdOrThrow(UUID id) {
+        return repository.findLockedById(id)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         UserErrorDescriptor.NOT_FOUND));
     }
@@ -211,6 +266,9 @@ public class UserServiceImpl implements UserService {
     }
 
     private void validatePhoneNumber(String phoneNumber, UUID id) {
+        if (!StringUtils.hasText(phoneNumber)) {
+            return;
+        }
         boolean exists = id == null
                 ? repository.existsByProfilePhoneNumber(phoneNumber)
                 : repository.existsByProfilePhoneNumberAndIdNot(phoneNumber, id);

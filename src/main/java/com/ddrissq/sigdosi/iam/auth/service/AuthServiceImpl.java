@@ -19,7 +19,7 @@ import com.ddrissq.sigdosi.iam.auth.refreshtoken.model.RefreshTokenIssueResult;
 import com.ddrissq.sigdosi.iam.auth.refreshtoken.service.RefreshTokenService;
 import com.ddrissq.sigdosi.iam.error.IamErrorDescriptor;
 import com.ddrissq.sigdosi.iam.exception.AuthenticationException;
-import com.ddrissq.sigdosi.iam.permission.model.Permission;
+import com.ddrissq.sigdosi.iam.exception.RefreshTokenReuseException;
 import com.ddrissq.sigdosi.iam.security.jwt.model.JwtGenerateData;
 import com.ddrissq.sigdosi.iam.security.jwt.service.JwtService;
 import com.ddrissq.sigdosi.iam.user.model.User;
@@ -75,6 +75,7 @@ public class AuthServiceImpl implements AuthService {
             throw new AuthenticationException(
                     IamErrorDescriptor.CREDENTIALS_INVALID);
         }
+        validateNotDisabled(user);
         flowToken.setRevokedAt(Instant.now());
         RefreshTokenIssueResult result = refreshTokenService.create(user);
         return AuthResult.builder()
@@ -85,8 +86,10 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
+    @Transactional(noRollbackFor = RefreshTokenReuseException.class)
     public AuthResult refresh(String token) {
         RefreshToken refreshToken = refreshTokenService.getByTokenOrThrow(token);
+        validateNotDisabled(refreshToken.getUser());
         RefreshTokenIssueResult result = refreshTokenService.rotate(refreshToken);
         return AuthResult.builder()
                 .accessToken(issueAccessToken(refreshToken.getUser()))
@@ -99,9 +102,11 @@ public class AuthServiceImpl implements AuthService {
     public void sendForgotPasswordMail(String token) {
         FlowToken flowToken = flowTokenService.getByTokenOrThrow(token);
         User user = flowToken.getUser();
-        PasswordTokenCreateResult result = passwordTokenService.create(
-                user, PasswordSetupAction.RESET);
-        mailService.sendPasswordSetupMail(buildPasswordSetupMailData(result));
+        if (user.getStatus() != UserStatus.DISABLED) {
+            PasswordTokenCreateResult result = passwordTokenService.create(
+                    user, PasswordSetupAction.RESET);
+            mailService.sendPasswordSetupMail(buildPasswordSetupMailData(result));
+        }
         flowToken.setRevokedAt(Instant.now());
     }
 
@@ -115,6 +120,7 @@ public class AuthServiceImpl implements AuthService {
         PasswordToken passwordToken = passwordTokenService
                 .getByTokenOrThrow(request.token());
         User user = passwordToken.getUser();
+        validateNotDisabled(user);
         String newPasswordHash = passwordEncoder.encode(request.newPassword());
         user.setPasswordHash(newPasswordHash);
         if (user.getStatus() == UserStatus.PENDING) {
@@ -131,19 +137,21 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public void logout(String token) {
-        RefreshToken refreshToken = refreshTokenService.getByTokenOrThrow(token);
-        refreshToken.setRevokedAt(Instant.now());
+        refreshTokenService.revokeFamilyByToken(token);
+    }
+
+    private void validateNotDisabled(User user) {
+        if (user.getStatus() == UserStatus.DISABLED) {
+            throw new AuthenticationException(
+                    IamErrorDescriptor.AUTHENTICATION_DISABLED);
+        }
     }
 
     private String issueAccessToken(User user) {
         Duration timeToLive = props.accessToken().timeToLive();
-        List<String> authorities = user.getRole().getPermissions().stream()
-                .map(Permission::getAuthority)
-                .toList();
         JwtGenerateData params = JwtGenerateData.builder()
                 .subject(user.getId().toString())
                 .timeToLive(timeToLive)
-                .claim("authorities", authorities)
                 .build();
         return jwtService.generate(params);
     }

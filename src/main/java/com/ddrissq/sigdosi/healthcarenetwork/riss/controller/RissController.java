@@ -7,6 +7,7 @@ import com.ddrissq.sigdosi.healthcarenetwork.riss.dto.RissUpdateRequest;
 import com.ddrissq.sigdosi.healthcarenetwork.riss.service.RissService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
@@ -22,6 +23,7 @@ public class RissController {
 
     private final RissService service;
 
+    @PreAuthorize("hasAuthority('RISS_READ')")
     @GetMapping(path = "/{id}")
     public ResponseEntity<RissResponse> get(
             @PathVariable UUID id) {
@@ -30,6 +32,7 @@ public class RissController {
                 .body(response);
     }
 
+    @PreAuthorize("hasAuthority('RISS_CREATE')")
     @PostMapping
     public ResponseEntity<RissResponse> create(
             @RequestBody @Valid RissCreateRequest request) {
@@ -38,6 +41,7 @@ public class RissController {
                 .body(response);
     }
 
+    @PreAuthorize("hasAuthority('RISS_UPDATE')")
     @PatchMapping(path = "/{id}")
     public ResponseEntity<RissResponse> update(
             @PathVariable UUID id,
@@ -47,6 +51,8 @@ public class RissController {
                 .body(response);
     }
 
+    @PreAuthorize("hasAnyAuthority('RISS_READ', 'COMMUNITIES_READ', 'COMMUNITIES_CREATE', "
+            + "'COMMUNITIES_UPDATE', 'HEALTH_FACILITIES_READ', 'REQUESTS_READ')")
     @GetMapping
     public ResponseEntity<Page<RissResponse>> getAll(
             RissSearchRequest request,

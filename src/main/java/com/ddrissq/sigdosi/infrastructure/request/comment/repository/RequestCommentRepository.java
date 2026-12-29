@@ -9,7 +9,7 @@ import java.util.UUID;
 
 public interface RequestCommentRepository extends JpaRepository<RequestComment, UUID> {
 
-    Collection<RequestComment> findByParentIsNullAndRequestIdOrderByCreatedAtAsc(UUID requestId);
+    Collection<RequestComment> findAllByRequestIdOrderByCreatedAtAsc(UUID requestId);
 
     Collection<RequestComment> findByParentIdAndRequestIdOrderByCreatedAtAsc(UUID requestId, UUID parentId);
 

@@ -6,6 +6,7 @@ import com.ddrissq.sigdosi.infrastructure.request.attachment.dto.RequestAttachme
 import com.ddrissq.sigdosi.infrastructure.request.attachment.service.RequestAttachmentService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -20,6 +21,7 @@ public class RequestAttachmentController {
 
     private final RequestAttachmentService service;
 
+    @PreAuthorize("hasAuthority('REQUEST_ATTACHMENTS_READ')")
     @GetMapping
     public ResponseEntity<List<RequestAttachmentResponse>> get(
             @PathVariable UUID requestId) {
@@ -28,6 +30,7 @@ public class RequestAttachmentController {
                 .body(response);
     }
 
+    @PreAuthorize("hasAuthority('REQUEST_ATTACHMENTS_CREATE')")
     @PostMapping
     public ResponseEntity<RequestAttachmentResponse> create(
             @PathVariable UUID requestId,
@@ -37,6 +40,7 @@ public class RequestAttachmentController {
                 .body(response);
     }
 
+    @PreAuthorize("hasAuthority('REQUEST_ATTACHMENTS_DELETE')")
     @PostMapping(path = "/remove")
     public ResponseEntity<Void> delete(
             @PathVariable UUID requestId,

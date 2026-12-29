@@ -1,7 +1,9 @@
 package com.ddrissq.sigdosi.iam.auth.passwordtoken.repository;
 
 import com.ddrissq.sigdosi.iam.auth.passwordtoken.model.PasswordToken;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
@@ -10,6 +12,10 @@ import java.util.UUID;
 
 public interface PasswordTokenRepository extends JpaRepository<PasswordToken, UUID> {
 
+    @Query("SELECT pt.user.id FROM PasswordToken pt WHERE pt.tokenHash = :tokenHash")
+    Optional<UUID> findUserIdByTokenHash(String tokenHash);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""
         SELECT pt
         FROM PasswordToken pt

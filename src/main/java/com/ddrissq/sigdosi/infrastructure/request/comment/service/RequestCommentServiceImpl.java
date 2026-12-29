@@ -33,9 +33,9 @@ public class RequestCommentServiceImpl implements RequestCommentService {
     private final CurrentUserProvider userProvider;
 
     @Override
-    public List<RequestCommentResponse> getByRequestAndParentIsNull(UUID requestId) {
+    public List<RequestCommentResponse> getAll(UUID requestId) {
         requestService.getByIdOrThrow(requestId);
-        return repository.findByParentIsNullAndRequestIdOrderByCreatedAtAsc(requestId).stream()
+        return repository.findAllByRequestIdOrderByCreatedAtAsc(requestId).stream()
                 .map(mapper::toResponse)
                 .toList();
     }
@@ -59,6 +59,10 @@ public class RequestCommentServiceImpl implements RequestCommentService {
     public RequestCommentResponse update(UUID requestId, UUID id, RequestCommentUpdateRequest request) {
         requestService.getByIdOrThrow(requestId);
         RequestComment requestComment = getByIdAndRequestIdOrThrow(id, requestId);
+        if (requestComment.getDeleted() == Boolean.TRUE) {
+            throw new BusinessRuleException(
+                    RequestCommentErrorDescriptor.UPDATE_FORBIDDEN);
+        }
         User user = userService.getByIdOrThrow(userProvider.getUserId());
         if (!user.getId().equals(requestComment.getUser().getId())) {
             throw new BusinessRuleException(
@@ -77,14 +81,7 @@ public class RequestCommentServiceImpl implements RequestCommentService {
                     RequestCommentErrorDescriptor.DELETE_FORBIDDEN);
         }
         requestComment.setDeleted(Boolean.TRUE);
-    }
-
-    @Override
-    public List<RequestCommentResponse> getReplies(UUID requestId, UUID id) {
-        getByIdAndRequestIdOrThrow(id, requestId);
-        return repository.findByParentIdAndRequestIdOrderByCreatedAtAsc(id, requestId).stream()
-                .map(mapper::toResponse)
-                .toList();
+        requestComment.setContent(null);
     }
 
     private RequestComment getByIdAndRequestIdOrThrow(UUID id, UUID requestId) {

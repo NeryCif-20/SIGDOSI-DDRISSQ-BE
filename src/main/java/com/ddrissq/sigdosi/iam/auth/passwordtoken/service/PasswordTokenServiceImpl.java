@@ -10,6 +10,7 @@ import com.ddrissq.sigdosi.iam.exception.AuthenticationException;
 import com.ddrissq.sigdosi.common.hash.service.HashService;
 import com.ddrissq.sigdosi.iam.security.securetoken.service.SecureTokenService;
 import com.ddrissq.sigdosi.iam.user.model.User;
+import com.ddrissq.sigdosi.iam.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,6 +26,7 @@ public class PasswordTokenServiceImpl implements PasswordTokenService {
     private final SecureTokenService tokenService;
     private final AuthProperties props;
     private final HashService hashService;
+    private final UserRepository userRepository;
 
     @Override
     public PasswordTokenCreateResult create(User user, PasswordSetupAction purpose) {
@@ -51,6 +53,8 @@ public class PasswordTokenServiceImpl implements PasswordTokenService {
     @Override
     public PasswordToken getByTokenOrThrow(String token) {
         String tokenHash = hashService.digestHex(token, "SHA-256");
+        repository.findUserIdByTokenHash(tokenHash)
+                .ifPresent(userRepository::findLockedById);
         return repository.findValidByTokenHash(tokenHash)
                 .orElseThrow(() -> new AuthenticationException(
                         IamErrorDescriptor.CREDENTIALS_INVALID));

@@ -7,6 +7,7 @@ import com.ddrissq.sigdosi.healthcarenetwork.dms.dto.DmsUpdateRequest;
 import com.ddrissq.sigdosi.healthcarenetwork.dms.service.DmsService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
@@ -22,6 +23,7 @@ public class DmsController {
 
     private final DmsService service;
 
+    @PreAuthorize("hasAuthority('DMS_READ')")
     @GetMapping(path = "/{id}")
     public ResponseEntity<DmsResponse> get(
             @PathVariable UUID id) {
@@ -30,6 +32,7 @@ public class DmsController {
                 .body(response);
     }
 
+    @PreAuthorize("hasAuthority('DMS_CREATE')")
     @PostMapping
     public ResponseEntity<DmsResponse> create(
             @RequestBody @Valid DmsCreateRequest request) {
@@ -38,6 +41,7 @@ public class DmsController {
                 .body(response);
     }
 
+    @PreAuthorize("hasAuthority('DMS_UPDATE')")
     @PatchMapping(path = "/{id}")
     public ResponseEntity<DmsResponse> patch(
             @PathVariable UUID id,
@@ -47,6 +51,8 @@ public class DmsController {
                 .body(response);
     }
 
+    @PreAuthorize("hasAnyAuthority('DMS_READ', 'RISS_READ', 'RISS_CREATE', 'RISS_UPDATE', "
+            + "'COMMUNITIES_READ', 'HEALTH_FACILITIES_READ', 'REQUESTS_READ')")
     @GetMapping
     public ResponseEntity<Page<DmsResponse>> getAll(
             DmsSearchRequest request,

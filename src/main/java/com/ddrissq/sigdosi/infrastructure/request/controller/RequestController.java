@@ -4,6 +4,7 @@ import com.ddrissq.sigdosi.infrastructure.request.dto.*;
 import com.ddrissq.sigdosi.infrastructure.request.service.RequestService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
@@ -19,6 +20,7 @@ public class RequestController {
 
     private final RequestService service;
 
+    @PreAuthorize("hasAuthority('REQUESTS_READ')")
     @GetMapping(path = "filters")
     public ResponseEntity<RequestFiltersResponse> getFilters() {
         RequestFiltersResponse response = service.getFilters();
@@ -26,6 +28,7 @@ public class RequestController {
                 .body(response);
     }
 
+    @PreAuthorize("hasAuthority('REQUESTS_READ')")
     @GetMapping(path = "/{id}")
     public ResponseEntity<RequestResponse> get(
             @PathVariable UUID id) {
@@ -34,6 +37,7 @@ public class RequestController {
                 .body(response);
     }
 
+    @PreAuthorize("hasAuthority('REQUESTS_CREATE')")
     @PostMapping
     public ResponseEntity<RequestResponse> create(
             @RequestBody @Valid RequestCreateRequest request) {
@@ -42,6 +46,7 @@ public class RequestController {
                 .body(response);
     }
 
+    @PreAuthorize("hasAnyAuthority('REQUESTS_UPDATE', 'REQUEST_STATUS_UPDATE')")
     @PatchMapping(path = "/{id}")
     public ResponseEntity<RequestResponse> update(
             @PathVariable UUID id,
@@ -51,6 +56,7 @@ public class RequestController {
                 .body(response);
     }
 
+    @PreAuthorize("hasAuthority('REQUESTS_DELETE')")
     @DeleteMapping(path = "/{id}")
     public ResponseEntity<Void> delete(
             @PathVariable UUID id) {
@@ -59,6 +65,7 @@ public class RequestController {
                 .build();
     }
 
+    @PreAuthorize("hasAuthority('REQUESTS_READ')")
     @GetMapping
     public ResponseEntity<Page<RequestResponse>> getAll(
             @Valid RequestSearchRequest request, Pageable pageable) {

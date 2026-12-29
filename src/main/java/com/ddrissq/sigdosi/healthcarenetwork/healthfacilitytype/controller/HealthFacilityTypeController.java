@@ -7,6 +7,7 @@ import com.ddrissq.sigdosi.healthcarenetwork.healthfacilitytype.dto.HealthFacili
 import com.ddrissq.sigdosi.healthcarenetwork.healthfacilitytype.service.HealthFacilityTypeService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
@@ -22,6 +23,7 @@ public class HealthFacilityTypeController {
 
     private final HealthFacilityTypeService service;
 
+    @PreAuthorize("hasAuthority('FACILITY_TYPES_READ')")
     @GetMapping(path = "/{id}")
     public ResponseEntity<HealthFacilityTypeResponse> get(
             @PathVariable UUID id) {
@@ -30,6 +32,7 @@ public class HealthFacilityTypeController {
                 .body(response);
     }
 
+    @PreAuthorize("hasAuthority('FACILITY_TYPES_CREATE')")
     @PostMapping
     public ResponseEntity<HealthFacilityTypeResponse> create(
             @RequestBody @Valid HealthFacilityTypeCreateRequest request) {
@@ -38,6 +41,7 @@ public class HealthFacilityTypeController {
                 .body(response);
     }
 
+    @PreAuthorize("hasAuthority('FACILITY_TYPES_UPDATE')")
     @PatchMapping(path = "/{id}")
     public ResponseEntity<HealthFacilityTypeResponse> update(
             @PathVariable UUID id,
@@ -47,6 +51,8 @@ public class HealthFacilityTypeController {
                 .body(response);
     }
 
+    @PreAuthorize("hasAnyAuthority('FACILITY_TYPES_READ', 'HEALTH_FACILITIES_READ', "
+            + "'HEALTH_FACILITIES_CREATE', 'HEALTH_FACILITIES_UPDATE')")
     @GetMapping
     public ResponseEntity<Page<HealthFacilityTypeResponse>> getAll(
             HealthFacilityTypeSearchRequest request,

@@ -7,6 +7,7 @@ import com.ddrissq.sigdosi.infrastructure.catalog.buildingelement.dto.BuildingEl
 import com.ddrissq.sigdosi.infrastructure.catalog.buildingelement.service.BuildingElementService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
@@ -22,6 +23,7 @@ public class BuildingElementController {
 
     private final BuildingElementService service;
 
+    @PreAuthorize("hasAuthority('BUILDING_ELEMENTS_READ')")
     @GetMapping(path = "/{id}")
     public ResponseEntity<BuildingElementResponse> get(
             @PathVariable UUID id) {
@@ -30,6 +32,7 @@ public class BuildingElementController {
                 .body(response);
     }
 
+    @PreAuthorize("hasAuthority('BUILDING_ELEMENTS_CREATE')")
     @PostMapping
     public ResponseEntity<BuildingElementResponse> create(
             @RequestBody @Valid BuildingElementCreateRequest request) {
@@ -38,6 +41,7 @@ public class BuildingElementController {
                 .body(response);
     }
 
+    @PreAuthorize("hasAuthority('BUILDING_ELEMENTS_UPDATE')")
     @PatchMapping(path = "/{id}")
     public ResponseEntity<BuildingElementResponse> update(
             @PathVariable UUID id,
@@ -47,6 +51,9 @@ public class BuildingElementController {
                 .body(response);
     }
 
+    @PreAuthorize("hasAnyAuthority('BUILDING_ELEMENTS_READ', "
+            + "'FACILITY_ELEMENTS_CREATE', 'FACILITY_ELEMENTS_UPDATE', "
+            + "'REQUEST_ELEMENTS_CREATE', 'REQUEST_ELEMENTS_UPDATE')")
     @GetMapping
     public ResponseEntity<Page<BuildingElementResponse>> getAll(
             BuildingElementSearchRequest request, Pageable pageable) {

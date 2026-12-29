@@ -45,7 +45,7 @@ public class RequestAttachmentServiceImpl implements RequestAttachmentService {
 
     @Override
     public RequestAttachmentResponse create(UUID requestId, RequestAttachmentCreateRequest request) {
-        Request targetRequest = requestService.getByIdForAttachmentOrThrow(requestId);
+        Request targetRequest = requestService.getLockedByIdOrThrow(requestId);
         int currentCount = repository.countByRequestId(requestId);
         if (currentCount >= props.limit()) {
             throw new BusinessRuleException(

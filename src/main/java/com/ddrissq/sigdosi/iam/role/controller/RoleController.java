@@ -7,6 +7,7 @@ import com.ddrissq.sigdosi.iam.role.dto.RoleUpdateRequest;
 import com.ddrissq.sigdosi.iam.role.service.RoleService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
@@ -22,6 +23,7 @@ public class RoleController {
 
     private final RoleService service;
 
+    @PreAuthorize("hasAuthority('ROLES_READ')")
     @GetMapping(path = "/{id}")
     public ResponseEntity<RoleResponse> get(
             @PathVariable UUID id) {
@@ -29,6 +31,7 @@ public class RoleController {
         return ResponseEntity.status(HttpStatus.OK).body(response);
     }
 
+    @PreAuthorize("hasAuthority('ROLES_CREATE')")
     @PostMapping
     public ResponseEntity<RoleResponse> create(
             @RequestBody @Valid RoleCreateRequest request) {
@@ -36,6 +39,7 @@ public class RoleController {
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
+    @PreAuthorize("hasAuthority('ROLES_UPDATE')")
     @PatchMapping(path = "/{id}")
     public ResponseEntity<RoleResponse> update(
             @PathVariable UUID id,
@@ -44,12 +48,14 @@ public class RoleController {
         return ResponseEntity.status(HttpStatus.OK).body(response);
     }
 
+    @PreAuthorize("hasAuthority('ROLES_DELETE')")
     @DeleteMapping(path = "/{id}")
     public ResponseEntity<Void> delete(@PathVariable UUID id) {
         service.delete(id);
         return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
     }
 
+    @PreAuthorize("hasAnyAuthority('ROLES_READ', 'USERS_READ', 'USERS_CREATE', 'USERS_UPDATE')")
     @GetMapping
     public ResponseEntity<Page<RoleResponse>> getAll(
             RoleSearchRequest request,

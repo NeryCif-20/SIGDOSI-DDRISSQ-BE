@@ -8,6 +8,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RequiredArgsConstructor
@@ -17,6 +18,7 @@ public class StorageController {
 
     private final StorageService service;
 
+    @PreAuthorize("@fileAccessPolicy.canAccess(#request.path(), authentication)")
     @PostMapping
     public ResponseEntity<FileAccessResponse> access(
             @RequestParam(defaultValue = "INLINE") FileDisposition disposition,

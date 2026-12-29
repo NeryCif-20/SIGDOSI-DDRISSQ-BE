@@ -4,9 +4,9 @@ import com.ddrissq.sigdosi.healthcarenetwork.community.dto.*;
 import com.ddrissq.sigdosi.healthcarenetwork.community.service.CommunityService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -20,6 +20,7 @@ public class CommunityControler {
 
     private final CommunityService service;
 
+    @PreAuthorize("hasAuthority('COMMUNITIES_READ')")
     @GetMapping(path = "/filters")
     public ResponseEntity<CommunityFiltersResponse> getFilters() {
         CommunityFiltersResponse response = service.getFilters();
@@ -27,6 +28,7 @@ public class CommunityControler {
                 .body(response);
     }
 
+    @PreAuthorize("hasAuthority('COMMUNITIES_READ')")
     @GetMapping(path = "/{id}")
     public ResponseEntity<CommunityResponse> get(
             @PathVariable UUID id) {
@@ -35,6 +37,7 @@ public class CommunityControler {
                 .body(response);
     }
 
+    @PreAuthorize("hasAuthority('COMMUNITIES_CREATE')")
     @PostMapping
     public ResponseEntity<CommunityResponse> create(
             @RequestBody @Valid CommunityCreateRequest request) {
@@ -43,6 +46,7 @@ public class CommunityControler {
                 .body(response);
     }
 
+    @PreAuthorize("hasAuthority('COMMUNITIES_UPDATE')")
     @PatchMapping(path = "/{id}")
     public ResponseEntity<CommunityResponse> udpate(
             @PathVariable UUID id,
@@ -52,10 +56,12 @@ public class CommunityControler {
                 .body(response);
     }
 
+    @PreAuthorize("hasAnyAuthority('COMMUNITIES_READ', 'HEALTH_FACILITIES_READ', "
+            + "'HEALTH_FACILITIES_CREATE', 'HEALTH_FACILITIES_UPDATE', 'REQUESTS_READ')")
     @GetMapping
     public ResponseEntity<Page<CommunityResponse>> getAll(
             @Valid CommunitySearchRequest request,
-            @PageableDefault Pageable pageable) {
+            Pageable pageable) {
         Page<CommunityResponse> response = service.getAll(request, pageable);
         return ResponseEntity.status(HttpStatus.OK)
                 .body(response);

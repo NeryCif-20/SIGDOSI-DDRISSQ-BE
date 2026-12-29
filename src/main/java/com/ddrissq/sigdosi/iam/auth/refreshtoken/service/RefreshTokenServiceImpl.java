@@ -6,14 +6,17 @@ import com.ddrissq.sigdosi.iam.auth.refreshtoken.model.RefreshTokenIssueResult;
 import com.ddrissq.sigdosi.iam.auth.refreshtoken.repository.RefreshTokenRepository;
 import com.ddrissq.sigdosi.iam.error.IamErrorDescriptor;
 import com.ddrissq.sigdosi.iam.exception.AuthenticationException;
+import com.ddrissq.sigdosi.iam.exception.RefreshTokenReuseException;
 import com.ddrissq.sigdosi.common.hash.service.HashService;
 import com.ddrissq.sigdosi.iam.security.securetoken.service.SecureTokenService;
 import com.ddrissq.sigdosi.iam.user.model.User;
+import com.ddrissq.sigdosi.iam.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.Optional;
 import java.util.UUID;
 
 @RequiredArgsConstructor
@@ -25,6 +28,7 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
     private final SecureTokenService tokenService;
     private final AuthProperties props;
     private final HashService hashService;
+    private final UserRepository userRepository;
 
     @Override
     public RefreshTokenIssueResult create(User user) {
@@ -40,15 +44,16 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
     }
 
     @Override
+    @Transactional(noRollbackFor = RefreshTokenReuseException.class)
     public RefreshToken getByTokenOrThrow(String token) {
-        String tokenHash = hashService.digestHex(token, "SHA-256");
-        RefreshToken refreshToken =  repository.findByTokenHash(tokenHash)
+        repository.findUserIdByTokenHash(hashService.digestHex(token, "SHA-256"))
+                .ifPresent(userRepository::findSharedById);
+        RefreshToken refreshToken = findLockingFamily(token)
                 .orElseThrow(() -> new AuthenticationException(
                         IamErrorDescriptor.CREDENTIALS_INVALID));
         if (refreshToken.isRevoked()) {
             repository.revokeAllByFamilyId(refreshToken.getFamilyId());
-            throw new AuthenticationException(
-                    IamErrorDescriptor.CREDENTIALS_INVALID);
+            throw new RefreshTokenReuseException();
         }
         if (refreshToken.isExpired()) {
             throw new AuthenticationException(
@@ -58,8 +63,28 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
     }
 
     @Override
+    public void revokeFamilyByToken(String token) {
+        findLockingFamily(token).ifPresent(refreshToken ->
+                repository.revokeAllByFamilyId(refreshToken.getFamilyId()));
+    }
+
+    @Override
+    public void revokeAllByUser(UUID userId) {
+        repository.revokeAllByUserId(userId);
+    }
+
+    @Override
     public void deleteAllExpiredTokens() {
         repository.deleteAllExpired();
+    }
+
+    private Optional<RefreshToken> findLockingFamily(String token) {
+        String tokenHash = hashService.digestHex(token, "SHA-256");
+        return repository.findFamilyIdByTokenHash(tokenHash)
+                .flatMap(familyId -> {
+                    repository.findFirstByFamilyIdOrderByCreatedAtAscIdAsc(familyId);
+                    return repository.findByTokenHash(tokenHash);
+                });
     }
 
     private RefreshTokenIssueResult issue(User user) {
