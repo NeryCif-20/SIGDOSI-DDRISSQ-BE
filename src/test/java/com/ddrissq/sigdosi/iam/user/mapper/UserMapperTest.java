@@ -77,6 +77,24 @@ class UserMapperTest {
     }
 
     @Test
+    @DisplayName(value = "Las dos actualizaciones guardan el correo en minúsculas")
+    void givenUpperCaseEmail_whenUpdate_thenStoresItInLowerCase() {
+        // Given
+        User administered = user();
+        User own = user();
+        // When
+        mapper.update(UserUpdateRequestTestData.aRequest()
+                .email("Other@Example.Test")
+                .build(), administered);
+        mapper.update(UserProfileUpdateRequestTestData.aRequest()
+                .email("Other@Example.Test")
+                .build(), own);
+        // Then
+        assertThat(administered.getEmail()).isEqualTo("other@example.test");
+        assertThat(own.getEmail()).isEqualTo("other@example.test");
+    }
+
+    @Test
     @DisplayName(value = "Una cadena vacía elimina el teléfono en la actualización del perfil propio")
     void givenEmptyPhoneNumber_whenUpdate_thenRemovesIt() {
         // Given

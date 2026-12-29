@@ -78,6 +78,15 @@ class PasswordTokenServiceTest {
     }
 
     @Test
+    @DisplayName(value = "Revoca los tokens activos de un usuario")
+    void givenUser_whenRevokeAll_thenRevokesActiveTokens() {
+        // When
+        service.revokeAllByUser(ID);
+        // Then
+        verify(repository).revokeAllActiveByUserId(ID);
+    }
+
+    @Test
     @DisplayName(value = "Devuelve el token vigente tras bloquear a su usuario")
     void givenValidToken_whenGetByToken_thenReturnsIt() {
         // Given

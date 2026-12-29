@@ -3,6 +3,7 @@ package com.ddrissq.sigdosi.iam.user.integration;
 import com.ddrissq.sigdosi.common.exception.ResourceAlreadyExistsException;
 import com.ddrissq.sigdosi.iam.user.dto.UserCreateRequest;
 import com.ddrissq.sigdosi.iam.user.dto.UserResponse;
+import com.ddrissq.sigdosi.iam.user.error.UserErrorDescriptor;
 import com.ddrissq.sigdosi.iam.user.service.UserService;
 import com.ddrissq.sigdosi.shared.annotation.IntegrationTest;
 import com.ddrissq.sigdosi.shared.support.TestAccounts;
@@ -159,6 +160,36 @@ class UserAdministrationTest {
         api.assertError(patch(target, editor, Map.of("status", "DISABLED")), 403, "ACCESS_DENIED");
         api.assertError(patch(target, statusManager, Map.of("firstName", "No")), 403, "ACCESS_DENIED");
         assertThat(patch(target, statusManager, Map.of("status", "DISABLED")).statusCode()).isEqualTo(200);
+    }
+
+    @Test
+    @DisplayName(value = "Un usuario pendiente se edita respetando la delegación y sin cambiar de estado")
+    void givenPendingUser_whenAdministered_thenDelegationStillApplies() {
+        // Given
+        UUID target = userWith();
+        jdbc.update("UPDATE user_account SET status = 'PENDING' WHERE id = ?", target);
+        String editor = api.bearer(userWith("USERS_UPDATE", "USERS_READ"));
+        String statusManager = api.bearer(userWith("USERS_UPDATE", "USERS_READ", "USER_STATUS_UPDATE"));
+        UUID allowedRole = TestAccounts.role(jdbc, List.of("USERS_READ"));
+        UUID exceedingRole = TestAccounts.role(jdbc, List.of("USERS_CREATE"));
+        String number = phoneNumber();
+        // When + Then
+        assertThat(patch(target, editor, Map.of(
+                "status", "PENDING", "lastName", "Pendiente", "phoneNumber", number, "role", allowedRole))
+                .statusCode()).isEqualTo(200);
+        api.assertError(patch(target, editor, Map.of("role", exceedingRole, "firstName", "No")),
+                403, "PRIVILEGE_EXCEEDED");
+        api.assertError(patch(target, editor, Map.of("status", "ACTIVE")), 403, "ACCESS_DENIED");
+        for (String status : List.of("ACTIVE", "DISABLED")) {
+            api.assertError(patch(target, statusManager, Map.of("status", status, "firstName", "No")),
+                    400, UserErrorDescriptor.STATUS_NOT_ALLOWED.code());
+        }
+        assertThat(column("status", target)).isEqualTo("PENDING");
+        assertThat(column("role_id", target)).isEqualTo(allowedRole.toString());
+        assertThat(phone(target)).isEqualTo(number);
+        assertThat(jdbc.queryForObject(
+                "SELECT first_name FROM user_profile WHERE user_account_id = ?", String.class, target))
+                .isEqualTo("Prueba");
     }
 
     @Test

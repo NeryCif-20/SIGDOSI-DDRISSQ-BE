@@ -11,6 +11,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import tools.jackson.databind.JsonNode;
 
 import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -74,14 +75,30 @@ public record AuthFlows(
                     .POST(HttpRequest.BodyPublishers.ofString(api.mapper().writeValueAsString(body)));
         }
         return api.send(builder.build())
-                .thenApply(response -> new Response(
-                        response.statusCode(),
-                        response.body().isBlank() ? null : api.mapper().readTree(response.body()),
-                        response.headers().allValues("set-cookie")));
+                .thenApply(this::response);
+    }
+
+    public CompletableFuture<Response> identifyAsync(Account account) {
+        return post("/auth/identify", null, null, Map.of("email", account.email()));
     }
 
     public Response identify(Account account) {
-        return post("/auth/identify", null, null, Map.of("email", account.email())).join();
+        return identifyAsync(account).join();
+    }
+
+    public CompletableFuture<Response> updateUserAsync(UUID actor, Account account, Map<String, Object> body) {
+        return api.sendAsync("PATCH", "/users/" + account.id(), api.bearer(actor), body)
+                .thenApply(this::response);
+    }
+
+    public Response updateUser(UUID actor, Account account, Map<String, Object> body) {
+        return updateUserAsync(actor, account, body).join();
+    }
+
+    public Response updateProfile(Account account, Map<String, Object> body) {
+        return api.sendAsync("PATCH", "/users/me", api.bearer(account.id()), body)
+                .thenApply(this::response)
+                .join();
     }
 
     public CompletableFuture<Response> loginAsync(String flow) {
@@ -183,6 +200,13 @@ public record AuthFlows(
         assertThat(response.status()).isEqualTo(status);
         assertThat(response.body()).isNotNull();
         assertThat(response.body().get("code").asString()).isEqualTo(code);
+    }
+
+    private Response response(HttpResponse<String> response) {
+        return new Response(
+                response.statusCode(),
+                response.body().isBlank() ? null : api.mapper().readTree(response.body()),
+                response.headers().allValues("set-cookie"));
     }
 
     private String hash(String token) {

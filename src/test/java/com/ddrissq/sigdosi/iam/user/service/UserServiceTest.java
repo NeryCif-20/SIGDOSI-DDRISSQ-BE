@@ -7,6 +7,7 @@ import com.ddrissq.sigdosi.common.exception.ResourceAlreadyExistsException;
 import com.ddrissq.sigdosi.common.exception.ResourceNotFoundException;
 import com.ddrissq.sigdosi.common.file.storage.model.StorageDeletedEvent;
 import com.ddrissq.sigdosi.common.file.storage.service.StorageService;
+import com.ddrissq.sigdosi.iam.auth.passwordtoken.service.PasswordTokenService;
 import com.ddrissq.sigdosi.iam.auth.refreshtoken.service.RefreshTokenService;
 import com.ddrissq.sigdosi.iam.error.IamErrorDescriptor;
 import com.ddrissq.sigdosi.iam.exception.AuthenticationException;
@@ -85,6 +86,9 @@ class UserServiceTest {
     @Mock
     private PrivilegePolicy privilegePolicy;
 
+    @Mock
+    private PasswordTokenService passwordTokenService;
+
     @InjectMocks
     private UserServiceImpl service;
 
@@ -103,11 +107,11 @@ class UserServiceTest {
     @DisplayName(value = "Lanza ResourceNotFoundException cuando no existe un usuario con el correo")
     void givenUnknownEmail_whenGetByEmail_thenThrowsResourceNotFoundException() {
         // Given
-        given(repository.findByEmail(EMAIL)).willReturn(Optional.empty());
+        given(repository.findSharedByEmail(EMAIL)).willReturn(Optional.empty());
         // When + Then
         assertError(() -> service.getByEmailOrThrow(EMAIL),
                 ResourceNotFoundException.class, UserErrorDescriptor.NOT_FOUND);
-        verify(repository).findByEmail(EMAIL);
+        verify(repository).findSharedByEmail(EMAIL);
     }
 
     @Test
@@ -231,6 +235,89 @@ class UserServiceTest {
         assertError(() -> service.update(ID, UserUpdateRequestTestData.aRequest().status(status).build()),
                 BusinessRuleException.class, UserErrorDescriptor.STATUS_NOT_ALLOWED);
         verifyNoInteractions(refreshTokenService);
+    }
+
+    @Test
+    @DisplayName(value = "Edita los datos de un usuario pendiente que se envía con su mismo estado")
+    void givenPendingUser_whenUpdateWithSameStatus_thenUpdatesData() {
+        // Given
+        User user = givenTarget(UserStatus.PENDING, role(), "USERS_UPDATE");
+        UserUpdateRequest request = UserUpdateRequestTestData.aRequest()
+                .status(UserStatus.PENDING)
+                .firstName(FIRST_NAME)
+                .build();
+        // When
+        service.update(ID, request);
+        // Then
+        assertThat(user.getStatus()).isEqualTo(UserStatus.PENDING);
+        verify(mapper).update(request, user);
+        verifyNoInteractions(refreshTokenService, passwordTokenService);
+    }
+
+    @Test
+    @DisplayName(value = "Rechaza el estado pendiente de un usuario ya activado")
+    void givenActivatedUser_whenUpdateWithPendingStatus_thenThrowsBusinessRuleException() {
+        // Given
+        givenTarget(UserStatus.ACTIVE, role(), "USERS_UPDATE", "USER_STATUS_UPDATE");
+        // When + Then
+        assertError(() -> service.update(ID, UserUpdateRequestTestData.aRequest()
+                        .status(UserStatus.PENDING)
+                        .email(DIFFERENT_EMAIL)
+                        .build()),
+                BusinessRuleException.class, UserErrorDescriptor.STATUS_NOT_ALLOWED);
+        verifyNoInteractions(mapper, passwordTokenService);
+    }
+
+    @Test
+    @DisplayName(value = "Rechaza el estado pendiente de un usuario ya activado sin permiso de estado")
+    void givenOnlyUpdatePermission_whenUpdateActivatedUserWithPendingStatus_thenThrowsAccessDenied() {
+        // Given
+        givenTarget(UserStatus.ACTIVE, role(), "USERS_UPDATE");
+        // When + Then
+        assertThatThrownBy(() -> service.update(ID, UserUpdateRequestTestData.aRequest()
+                .status(UserStatus.PENDING)
+                .email(DIFFERENT_EMAIL)
+                .build()))
+                .isInstanceOf(AccessDeniedException.class);
+        verifyNoInteractions(mapper, passwordTokenService);
+    }
+
+    @Test
+    @DisplayName(value = "Cambiar el correo revoca los tokens de contraseña")
+    void givenNewEmail_whenUpdate_thenRevokesPasswordTokens() {
+        // Given
+        givenTarget(UserStatus.PENDING, role(), "USERS_UPDATE");
+        // When
+        service.update(ID, UserUpdateRequestTestData.aRequest().email(DIFFERENT_EMAIL).build());
+        // Then
+        verify(passwordTokenService).revokeAllByUser(ID);
+    }
+
+    @Test
+    @DisplayName(value = "Un correo que solo difiere en mayúsculas no revoca los tokens de contraseña")
+    void givenSameEmailInUpperCase_whenUpdate_thenKeepsPasswordTokens() {
+        // Given
+        givenTarget(UserStatus.PENDING, role(), "USERS_UPDATE");
+        // When
+        service.update(ID, UserUpdateRequestTestData.aRequest().email(EMAIL.toUpperCase()).build());
+        // Then
+        verify(repository).existsByEmailIgnoreCaseAndIdNot(EMAIL, ID);
+        verifyNoInteractions(passwordTokenService);
+    }
+
+    @Test
+    @DisplayName(value = "Cambiar el correo del perfil propio revoca los tokens de contraseña")
+    void givenNewEmail_whenUpdateProfile_thenRevokesPasswordTokens() {
+        // Given
+        User user = target(UserStatus.ACTIVE, role());
+        given(currentUserProvider.getUserId()).willReturn(ID);
+        given(repository.findLockedById(ID)).willReturn(Optional.of(user));
+        // When
+        service.update(UserProfileUpdateRequestTestData.aRequest().email(DIFFERENT_EMAIL).build());
+        // Then
+        verify(currentUserProvider).getUserId();
+        verify(repository).findLockedById(ID);
+        verify(passwordTokenService).revokeAllByUser(ID);
     }
 
     @Test

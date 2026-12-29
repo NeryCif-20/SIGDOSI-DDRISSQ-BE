@@ -10,6 +10,7 @@ import java.lang.annotation.*;
 @Mapping(target = "role", ignore = true)
 @Mapping(target = "status", ignore = true)
 @Mapping(target = "passwordHash", ignore = true)
+@Mapping(target = "email", source = "email", qualifiedByName = "toLowerCase")
 @Mapping(target = "profile.cui", source = "cui")
 @Mapping(target = "profile.firstName", source = "firstName", qualifiedByName = "capitalize")
 @Mapping(target = "profile.lastName", source = "lastName", qualifiedByName = "capitalize")

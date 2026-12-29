@@ -14,7 +14,9 @@ import java.util.UUID;
 
 public interface UserRepository extends JpaRepository<User, UUID>, JpaSpecificationExecutor<User> {
 
-    Optional<User> findByEmail(String email);
+    // Espera a los cambios en curso y vuelve a comprobar el correo una vez confirmados.
+    @Lock(LockModeType.PESSIMISTIC_READ)
+    Optional<User> findSharedByEmail(String email);
 
     @Lock(LockModeType.PESSIMISTIC_READ)
     Optional<User> findSharedById(UUID id);

@@ -7,7 +7,9 @@ import com.ddrissq.sigdosi.common.file.storage.model.StorageDeletedEvent;
 import com.ddrissq.sigdosi.common.file.storage.model.StoragePath;
 import com.ddrissq.sigdosi.common.file.storage.model.StorageResource;
 import com.ddrissq.sigdosi.common.file.storage.service.StorageService;
+import com.ddrissq.sigdosi.common.mapping.util.StringFunctions;
 import com.ddrissq.sigdosi.common.util.ValueResolver;
+import com.ddrissq.sigdosi.iam.auth.passwordtoken.service.PasswordTokenService;
 import com.ddrissq.sigdosi.iam.auth.refreshtoken.service.RefreshTokenService;
 import com.ddrissq.sigdosi.iam.error.IamErrorDescriptor;
 import com.ddrissq.sigdosi.iam.exception.AuthenticationException;
@@ -52,6 +54,7 @@ public class UserServiceImpl implements UserService {
     private final ApplicationEventPublisher eventPublisher;
     private final RefreshTokenService refreshTokenService;
     private final PrivilegePolicy privilegePolicy;
+    private final PasswordTokenService passwordTokenService;
 
     @Override
     public UserResponse get(UUID id) {
@@ -95,8 +98,8 @@ public class UserServiceImpl implements UserService {
                 newStatus != currentStatus);
         actor.requireCovers(role);
         user.setRole(role);
-        boolean involvesPendingStatus = currentStatus == UserStatus.PENDING
-                || newStatus == UserStatus.PENDING;
+        boolean involvesPendingStatus = newStatus != currentStatus
+                && (currentStatus == UserStatus.PENDING || newStatus == UserStatus.PENDING);
         if (involvesPendingStatus) {
             throw new BusinessRuleException(
                     UserErrorDescriptor.STATUS_NOT_ALLOWED,
@@ -192,7 +195,7 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public User getByEmailOrThrow(String email) {
-        return repository.findByEmail(email)
+        return repository.findSharedByEmail(email)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         UserErrorDescriptor.NOT_FOUND));
     }
@@ -281,7 +284,7 @@ public class UserServiceImpl implements UserService {
     private UserResponse updateUser(User user, UserUpdateData request) {
         UUID id = user.getId();
         String email = ValueResolver.resolve(
-                request.email(),
+                StringFunctions.toLowerCase(request.email()),
                 user.getEmail()
         );
         validateEmail(email, id);
@@ -295,7 +298,11 @@ public class UserServiceImpl implements UserService {
                 user.getProfile().getPhoneNumber()
         );
         validatePhoneNumber(phoneNumber, id);
+        boolean changesEmail = !email.equalsIgnoreCase(user.getEmail());
         mapper.update(request, user);
+        if (changesEmail) {
+            passwordTokenService.revokeAllByUser(id);
+        }
         return mapper.toResponse(user);
     }
 

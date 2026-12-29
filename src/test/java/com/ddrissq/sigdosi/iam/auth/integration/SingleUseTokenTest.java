@@ -2,12 +2,15 @@ package com.ddrissq.sigdosi.iam.auth.integration;
 
 import com.ddrissq.sigdosi.common.hash.service.HashService;
 import com.ddrissq.sigdosi.iam.auth.mail.service.AuthMailService;
+import com.ddrissq.sigdosi.iam.auth.passwordtoken.service.PasswordTokenService;
 import com.ddrissq.sigdosi.iam.auth.support.AuthFlows;
 import com.ddrissq.sigdosi.iam.auth.support.AuthFlows.Account;
 import com.ddrissq.sigdosi.iam.auth.support.AuthFlows.Response;
 import com.ddrissq.sigdosi.iam.security.jwt.service.JwtService;
+import com.ddrissq.sigdosi.iam.user.error.UserErrorDescriptor;
 import com.ddrissq.sigdosi.iam.user.repository.UserRepository;
 import com.ddrissq.sigdosi.shared.annotation.IntegrationTest;
+import com.ddrissq.sigdosi.shared.support.TestAccounts;
 import com.ddrissq.sigdosi.shared.support.TestApi;
 import com.ddrissq.sigdosi.shared.support.TestLocks;
 import lombok.RequiredArgsConstructor;
@@ -27,6 +30,8 @@ import org.springframework.transaction.PlatformTransactionManager;
 import tools.jackson.databind.ObjectMapper;
 
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Supplier;
 
@@ -54,6 +59,9 @@ class SingleUseTokenTest {
 
     @MockitoSpyBean
     private JwtService jwtService;
+
+    @MockitoSpyBean
+    private PasswordTokenService passwordTokenService;
 
     private AuthFlows auth;
     private TestLocks locks;
@@ -137,6 +145,182 @@ class SingleUseTokenTest {
         doThrow(new IllegalStateException("fallo simulado")).doCallRealMethod().when(jwtService).generate(any());
         assertThat(auth.passwordLogin(flow, PASSWORD).status()).isEqualTo(500);
         assertThat(auth.passwordLogin(flow, PASSWORD).status()).isEqualTo(200);
+    }
+
+    @Test
+    @DisplayName(value = "Identificarse mientras cambia el correo no envía un enlace a la dirección anterior")
+    void givenEmailChange_whenIdentifyConcurrently_thenOldAddressGetsNoToken() {
+        // Given
+        Account account = auth.account("PENDING");
+        UUID admin = TestAccounts.admin(jdbc);
+        Map<String, Object> change = Map.of("email", newEmail(), "firstName", "Corregido");
+        auth.identify(account);
+        clearInvocations(mailService);
+        // When
+        // El perfil retenido deja la actualización escrita y sin confirmar.
+        List<Response> responses = locks.whileLocked(
+                () -> jdbc.queryForList("SELECT id FROM user_profile WHERE user_account_id = ? FOR UPDATE",
+                        account.id()),
+                () -> {
+                },
+                List.of(
+                        () -> auth.updateUserAsync(admin, account, change),
+                        () -> auth.identifyAsync(account)));
+        // Then
+        assertThat(activePasswordTokens(account)).isZero();
+        assertThat(responses).extracting(Response::status).containsExactly(200, 404);
+        verify(mailService, never()).sendPasswordSetupMail(any());
+    }
+
+    @Test
+    @DisplayName(value = "Tras cambiar el correo de un pendiente solo sirve la invitación nueva")
+    void givenPendingUser_whenEmailChanges_thenOnlyTheNewInvitationActivates() {
+        // Given
+        Account account = auth.account("PENDING");
+        UUID admin = TestAccounts.admin(jdbc);
+        String oldToken = passwordSetupToken(account, "PENDING");
+        Account moved = new Account(account.id(), newEmail());
+        // When
+        Response update = auth.updateUser(admin, account, Map.of("status", "PENDING", "email", moved.email()));
+        // Then
+        assertThat(update.status()).isEqualTo(200);
+        auth.assertError(auth.setupPassword(oldToken), 401, "CREDENTIALS_INVALID");
+        assertThat(auth.status(account)).isEqualTo("PENDING");
+        assertThat(auth.setupPassword(passwordSetupToken(moved, "PENDING")).status()).isEqualTo(200);
+        assertThat(auth.status(account)).isEqualTo("ACTIVE");
+    }
+
+    @Test
+    @DisplayName(value = "El perfil propio solo revoca los enlaces si el correo cambia de verdad")
+    void givenResetToken_whenUpdateOwnEmail_thenOnlyARealChangeRevokesIt() {
+        // Given
+        Account account = auth.account("ACTIVE");
+        String token = auth.requestPasswordReset(account);
+        // When + Then
+        assertThat(auth.updateProfile(account,
+                Map.of("email", account.email().toUpperCase(), "firstName", "Propio")).status()).isEqualTo(200);
+        assertThat(activePasswordTokens(account)).isEqualTo(1);
+        assertThat(auth.updateProfile(account, Map.of("email", newEmail())).status()).isEqualTo(200);
+        assertThat(activePasswordTokens(account)).isZero();
+        auth.assertError(auth.setupPassword(token), 401, "CREDENTIALS_INVALID");
+    }
+
+    @Test
+    @DisplayName(value = "Un correo ajeno escrito en mayúsculas se rechaza sin revocar el enlace")
+    void givenTakenEmailInUpperCase_whenUpdate_thenKeepsTheToken() {
+        // Given
+        Account account = auth.account("PENDING");
+        Account other = auth.account("ACTIVE");
+        UUID admin = TestAccounts.admin(jdbc);
+        String token = passwordSetupToken(account, "PENDING");
+        // When
+        Response update = auth.updateUser(admin, account, Map.of("email", other.email().toUpperCase()));
+        // Then
+        assertThat(update.status()).isEqualTo(409);
+        assertThat(email(account)).isEqualTo(account.email());
+        assertThat(auth.setupPassword(token).status()).isEqualTo(200);
+    }
+
+    @Test
+    @DisplayName(value = "El rechazo del estado pendiente de un usuario activo no revoca sus enlaces")
+    void givenActiveUserWithToken_whenUpdateWithPendingStatus_thenKeepsEverything() {
+        // Given
+        Account account = auth.account("ACTIVE");
+        UUID admin = TestAccounts.admin(jdbc);
+        auth.requestPasswordReset(account);
+        // When
+        Response update = auth.updateUser(admin, account, Map.of("status", "PENDING", "email", newEmail()));
+        // Then
+        auth.assertError(update, 400, UserErrorDescriptor.STATUS_NOT_ALLOWED.code());
+        assertThat(email(account)).isEqualTo(account.email());
+        assertThat(activePasswordTokens(account)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName(value = "Un fallo al revocar deshace también el cambio de correo")
+    void givenFailureAfterRevoking_whenUpdateEmail_thenNothingChanges() {
+        // Given
+        Account account = auth.account("PENDING");
+        UUID admin = TestAccounts.admin(jdbc);
+        String token = passwordSetupToken(account, "PENDING");
+        doAnswer(invocation -> {
+            invocation.callRealMethod();
+            throw new IllegalStateException("fallo simulado");
+        }).when(passwordTokenService).revokeAllByUser(account.id());
+        // When
+        Response update = auth.updateUser(admin, account, Map.of("email", newEmail()));
+        // Then
+        assertThat(update.status()).isEqualTo(500);
+        assertThat(email(account)).isEqualTo(account.email());
+        assertThat(auth.setupPassword(token).status()).isEqualTo(200);
+    }
+
+    @Test
+    @DisplayName(value = "Si el correo cambia antes de la activación, el enlace anterior ya no activa")
+    void givenPendingUpdate_whenActivateConcurrently_thenTheOldTokenIsRejected() {
+        // Given
+        Account account = auth.account("PENDING");
+        UUID admin = TestAccounts.admin(jdbc);
+        String token = passwordSetupToken(account, "PENDING");
+        Map<String, Object> change = Map.of("status", "PENDING", "email", newEmail());
+        // When
+        List<Response> responses = whileUserLocked(account, List.of(
+                () -> auth.updateUserAsync(admin, account, change),
+                () -> auth.setupPasswordAsync(token)));
+        // Then
+        assertThat(responses).extracting(Response::status).containsExactly(200, 401);
+        assertThat(auth.status(account)).isEqualTo("PENDING");
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    @DisplayName(value = "Si la cuenta se activa antes, la edición que la creía pendiente se rechaza entera")
+    void givenActivationFirst_whenUpdateAsPending_thenNothingIsPersisted(boolean managesStatus) {
+        // Given
+        Account account = auth.account("PENDING");
+        List<String> permissions = managesStatus
+                ? List.of("USERS_UPDATE", "USER_STATUS_UPDATE")
+                : List.of("USERS_UPDATE");
+        UUID actor = TestAccounts.user(jdbc, TestAccounts.role(jdbc, permissions));
+        UUID newRole = TestAccounts.role(jdbc, List.of());
+        String role = column("SELECT role_id FROM user_account WHERE id = ?", account);
+        String token = passwordSetupToken(account, "PENDING");
+        Map<String, Object> change = Map.of(
+                "status", "PENDING", "email", newEmail(), "role", newRole, "firstName", "Cambiado");
+        // When
+        List<Response> responses = whileUserLocked(account, List.of(
+                () -> auth.setupPasswordAsync(token),
+                () -> auth.updateUserAsync(actor, account, change)));
+        // Then
+        assertThat(responses.getFirst().status()).isEqualTo(200);
+        if (managesStatus) {
+            auth.assertError(responses.getLast(), 400, UserErrorDescriptor.STATUS_NOT_ALLOWED.code());
+        } else {
+            auth.assertError(responses.getLast(), 403, "ACCESS_DENIED");
+        }
+        assertThat(auth.status(account)).isEqualTo("ACTIVE");
+        assertThat(email(account)).isEqualTo(account.email());
+        assertThat(column("SELECT role_id FROM user_account WHERE id = ?", account)).isEqualTo(role);
+        assertThat(column("SELECT first_name FROM user_profile WHERE user_account_id = ?", account))
+                .isEqualTo("Prueba");
+    }
+
+    private String email(Account account) {
+        return column("SELECT email FROM user_account WHERE id = ?", account);
+    }
+
+    private String column(String query, Account account) {
+        return jdbc.queryForObject(query, String.class, account.id());
+    }
+
+    private String newEmail() {
+        return "nuevo-" + UUID.randomUUID() + "@example.test";
+    }
+
+    private int activePasswordTokens(Account account) {
+        return jdbc.queryForObject(
+                "SELECT count(*) FROM password_token WHERE user_account_id = ? AND revoked_at IS NULL",
+                Integer.class, account.id());
     }
 
     private String passwordSetupToken(Account account, String status) {

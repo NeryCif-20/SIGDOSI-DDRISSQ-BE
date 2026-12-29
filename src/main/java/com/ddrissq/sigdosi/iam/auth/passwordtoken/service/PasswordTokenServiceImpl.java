@@ -16,6 +16,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.UUID;
 
 @RequiredArgsConstructor
 @Service
@@ -58,6 +59,11 @@ public class PasswordTokenServiceImpl implements PasswordTokenService {
         return repository.findValidByTokenHash(tokenHash)
                 .orElseThrow(() -> new AuthenticationException(
                         IamErrorDescriptor.CREDENTIALS_INVALID));
+    }
+
+    @Override
+    public void revokeAllByUser(UUID userId) {
+        repository.revokeAllActiveByUserId(userId);
     }
 
     @Override
