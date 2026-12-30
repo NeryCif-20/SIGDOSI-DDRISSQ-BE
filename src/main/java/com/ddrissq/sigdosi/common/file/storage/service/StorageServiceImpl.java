@@ -19,6 +19,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.tika.mime.MimeTypeException;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.MediaType;
@@ -49,6 +50,7 @@ public class StorageServiceImpl implements StorageService {
     private final FileTokenRepository repository;
     private final SecureTokenService tokenService;
     private final HashService hashService;
+    private final ApplicationEventPublisher eventPublisher;
 
     @PostConstruct
     public void init() {
@@ -73,13 +75,33 @@ public class StorageServiceImpl implements StorageService {
                     file.getInputStream(),
                     targetLocation,
                     StandardCopyOption.REPLACE_EXISTING);
-            return getPath().relativize(targetLocation)
+            String storedPath = getPath().relativize(targetLocation)
                     .toString()
                     .replace("\\", "/");
+            eventPublisher.publishEvent(StorageCreatedEvent.builder()
+                    .path(storedPath)
+                    .build());
+            return storedPath;
         } catch (IOException | MimeTypeException ex) {
             throw new StorageOperationException(
                     StorageErrorDescriptor.SAVE_FAILED);
         }
+    }
+
+    /**
+     * Removes a file saved by a transaction that was rolled back. It is not called when the outcome is unknown.
+     */
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_ROLLBACK)
+    @Async(value = "fileAsyncExecutor")
+    @Retryable(
+            includes = InternalStorageException.class,
+            maxRetries = 4,
+            delay = 60_000,
+            multiplier = 2)
+    public void deleteRolledBackFile(StorageCreatedEvent event) {
+        delete(StorageDeletedEvent.builder()
+                .path(event.path())
+                .build());
     }
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)

@@ -8,6 +8,7 @@ import com.ddrissq.sigdosi.common.file.storage.error.StorageErrorDescriptor;
 import com.ddrissq.sigdosi.common.file.storage.exception.InternalStorageException;
 import com.ddrissq.sigdosi.common.file.storage.exception.StorageOperationException;
 import com.ddrissq.sigdosi.common.file.storage.model.FileDisposition;
+import com.ddrissq.sigdosi.common.file.storage.model.StorageCreatedEvent;
 import com.ddrissq.sigdosi.common.file.storage.model.StorageDeletedEvent;
 import com.ddrissq.sigdosi.common.file.storage.model.StorageDirectoryDeletedEvent;
 import com.ddrissq.sigdosi.common.file.storage.model.StoragePath;
@@ -17,6 +18,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.tika.mime.MimeTypeException;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.MediaType;
 import org.springframework.resilience.annotation.Retryable;
@@ -44,6 +46,7 @@ public class S3StorageServiceImpl implements StorageService {
     private final S3Client s3Client;
     private final S3Presigner presigner;
     private final S3StorageProperties props;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Override
     public String save(MultipartFile file, StoragePath path) {
@@ -58,11 +61,30 @@ public class S3StorageServiceImpl implements StorageService {
                     .contentType(contentType)
                     .build();
             s3Client.putObject(request, RequestBody.fromInputStream(file.getInputStream(), file.getSize()));
+            eventPublisher.publishEvent(StorageCreatedEvent.builder()
+                    .path(key)
+                    .build());
             return key;
         } catch (IOException | MimeTypeException ex) {
             throw new StorageOperationException(
                     StorageErrorDescriptor.SAVE_FAILED);
         }
+    }
+
+    /**
+     * Removes a file saved by a transaction that was rolled back. It is not called when the outcome is unknown.
+     */
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_ROLLBACK)
+    @Async(value = "fileAsyncExecutor")
+    @Retryable(
+            includes = InternalStorageException.class,
+            maxRetries = 4,
+            delay = 60_000,
+            multiplier = 2)
+    public void deleteRolledBackFile(StorageCreatedEvent event) {
+        delete(StorageDeletedEvent.builder()
+                .path(event.path())
+                .build());
     }
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)

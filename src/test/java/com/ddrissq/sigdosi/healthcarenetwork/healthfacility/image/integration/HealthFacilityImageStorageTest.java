@@ -10,7 +10,6 @@ import com.ddrissq.sigdosi.shared.support.TestLocks;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -195,15 +194,16 @@ class HealthFacilityImageStorageTest {
     }
 
     @Test
-    @Disabled(value = "Defecto: el archivo se guarda antes del registro y queda huérfano si el registro falla")
     @DisplayName(value = "Cuando falla el registro no queda ningún archivo guardado")
     void givenPersistenceFailure_whenUpload_thenLeavesNoFile() throws IOException {
         // Given
         doThrow(new IllegalStateException("Fallo provocado por la prueba")).when(repository).save(any());
+        long completed = fileTasks().getCompletedTaskCount();
         // When
         HttpResponse<String> response = upload(facility, ImageContentTestData.png());
         // Then
         assertThat(response.statusCode()).as(response.body()).isEqualTo(500);
+        awaitFileTask(completed);
         assertThat(rows(facility)).isZero();
         assertThat(files(facility)).isZero();
     }
