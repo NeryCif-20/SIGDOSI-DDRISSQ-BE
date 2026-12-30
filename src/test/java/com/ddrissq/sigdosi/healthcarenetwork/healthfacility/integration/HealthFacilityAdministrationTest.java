@@ -22,6 +22,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 import java.math.BigDecimal;
+import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.Collections;
 import java.util.List;
@@ -61,7 +62,7 @@ class HealthFacilityAdministrationTest {
     }
 
     @ParameterizedTest
-    @CsvSource(value = {"0, 0", "-90.5, 14.6"})
+    @CsvSource(value = {"0, 0", "-90.5, 14.6", "180, 90", "-180, -90"})
     @DisplayName(value = "La ubicación enviada en GeoJSON se guarda en PostGIS y se devuelve igual")
     void givenLocation_whenPatchAndGet_thenRoundTrips(double longitude, double latitude) {
         // When
@@ -94,20 +95,25 @@ class HealthFacilityAdministrationTest {
     }
 
     @ParameterizedTest
-    @CsvSource(value = {"-200, 14", "-90, 100"})
-    @Disabled(value = "Defecto: no se valida el rango y PostGIS altera la coordenada sin avisar")
-    @DisplayName(value = "Una coordenada fuera de rango se rechaza o se guarda tal como se envió")
-    void givenOutOfRangeCoordinates_whenPatch_thenAreNotSilentlyChanged(double longitude, double latitude) {
+    @ValueSource(strings = {
+            "[-200,14]", "[-90,100]", "[180.000001,0]", "[0,-90.000001]", "[1e400,0]", "[1,2,3]",
+            "[\"NaN\",\"NaN\"]", "[1]", "[]"})
+    @DisplayName(value = "Una coordenada inválida se rechaza con 400 y conserva la ubicación guardada")
+    void givenInvalidCoordinates_whenPatch_thenReturns400AndKeepsLocation(String coordinates) {
+        // Given
+        patch(Map.of("location", point(1, 2)));
+        String body = "{\"location\":{\"type\":\"Point\",\"coordinates\":%s}}".formatted(coordinates);
         // When
-        HttpResponse<String> response = api.patch(
-                "/health-facilities/" + facility, token, Map.of("location", point(longitude, latitude)));
+        HttpResponse<String> response = api.send(api.request("/health-facilities/" + facility)
+                        .header("Authorization", token)
+                        .header("Content-Type", "application/json")
+                        .method("PATCH", HttpRequest.BodyPublishers.ofString(body))
+                        .build())
+                .join();
         // Then
-        if (response.statusCode() == 200) {
-            assertThat(stored("ST_X(location::geometry)", Double.class)).isEqualTo(longitude);
-            assertThat(stored("ST_Y(location::geometry)", Double.class)).isEqualTo(latitude);
-        } else {
-            assertThat(response.statusCode()).as(response.body()).isEqualTo(400);
-        }
+        assertThat(response.statusCode()).as(response.body()).isEqualTo(400);
+        assertThat(stored("ST_X(location::geometry)", Double.class)).isEqualTo(1);
+        assertThat(stored("ST_Y(location::geometry)", Double.class)).isEqualTo(2);
     }
 
     @ParameterizedTest

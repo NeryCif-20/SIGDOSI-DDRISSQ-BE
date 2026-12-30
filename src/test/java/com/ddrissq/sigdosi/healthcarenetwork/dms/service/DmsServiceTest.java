@@ -84,7 +84,7 @@ class DmsServiceTest {
         DmsCreateRequest request = new DmsCreateRequest("  sample dms ");
         Dms dms = DmsTestData.aDms().build();
         DmsResponse expected = DmsResponseTestData.aResponse();
-        given(repository.existsByNameIgnoreCase("Sample dms")).willReturn(false);
+        given(repository.existsByNameIgnoreCase("Sample Dms")).willReturn(false);
         given(mapper.toDms(request)).willReturn(dms);
         given(repository.save(dms)).willReturn(dms);
         given(mapper.toResponse(dms)).willReturn(expected);
@@ -92,7 +92,7 @@ class DmsServiceTest {
         DmsResponse response = service.create(request);
         // Then
         assertThat(response).isEqualTo(expected);
-        verify(repository).existsByNameIgnoreCase("Sample dms");
+        verify(repository).existsByNameIgnoreCase("Sample Dms");
         verify(mapper).toDms(request);
         verify(repository).save(dms);
         verify(mapper).toResponse(dms);

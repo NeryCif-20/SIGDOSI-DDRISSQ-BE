@@ -2,6 +2,7 @@ package com.ddrissq.sigdosi.healthcarenetwork.healthfacilitytype.service;
 
 import com.ddrissq.sigdosi.common.exception.ResourceAlreadyExistsException;
 import com.ddrissq.sigdosi.common.exception.ResourceNotFoundException;
+import com.ddrissq.sigdosi.common.mapping.util.StringFunctions;
 import com.ddrissq.sigdosi.common.util.ValueResolver;
 import com.ddrissq.sigdosi.healthcarenetwork.healthfacilitytype.dto.HealthFacilityTypeCreateRequest;
 import com.ddrissq.sigdosi.healthcarenetwork.healthfacilitytype.dto.HealthFacilityTypeResponse;
@@ -74,9 +75,10 @@ public class HealthFacilityTypeServiceImpl implements HealthFacilityTypeService 
     }
 
     private void validateUniqueCode(String code, UUID id) {
+        String upperCode = StringFunctions.toUpperCase(code);
         boolean exists = id == null
-                ? repository.existsByCodeIgnoreCase(code.trim())
-                : repository.existsByCodeIgnoreCaseAndIdNot(code.trim(), id);
+                ? repository.existsByCodeIgnoreCase(upperCode)
+                : repository.existsByCodeIgnoreCaseAndIdNot(upperCode, id);
         if (exists) {
             throw new ResourceAlreadyExistsException(
                     HealthFacilityTypeErrorDescriptor.ALREADY_EXISTS);

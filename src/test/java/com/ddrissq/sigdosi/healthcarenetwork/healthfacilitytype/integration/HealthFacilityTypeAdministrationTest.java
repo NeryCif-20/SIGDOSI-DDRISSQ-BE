@@ -89,7 +89,6 @@ class HealthFacilityTypeAdministrationTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"code", "name"})
-    @Disabled(value = "Defecto: el PATCH admite un código o nombre de solo espacios y lo guarda")
     @DisplayName(value = "Rechaza con 400 un código o nombre en blanco al actualizar, como al crear")
     void givenBlankValue_whenUpdate_thenReturns400(String field) {
         // Given

@@ -2,6 +2,7 @@ package com.ddrissq.sigdosi.healthcarenetwork.healthfacility.dto;
 
 import com.ddrissq.sigdosi.common.validation.annotation.AllowedGeometryTypes;
 import com.ddrissq.sigdosi.common.validation.annotation.NullableNotBlank;
+import com.ddrissq.sigdosi.common.validation.annotation.ValidCoordinates;
 import com.ddrissq.sigdosi.common.validation.error.ValidationError;
 import com.ddrissq.sigdosi.healthcarenetwork.healthfacility.model.HealthFacilityStatus;
 import com.ddrissq.sigdosi.healthcarenetwork.healthfacility.model.PropertyStatus;
@@ -43,6 +44,7 @@ public record HealthFacilityCreateRequest(
         @NullableNotBlank
         String notes,
         @AllowedGeometryTypes(value = Point.class)
+        @ValidCoordinates
         Geometry location
 ) {
 }

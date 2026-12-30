@@ -2,6 +2,7 @@ package com.ddrissq.sigdosi.healthcarenetwork.riss.service;
 
 import com.ddrissq.sigdosi.common.exception.ResourceAlreadyExistsException;
 import com.ddrissq.sigdosi.common.exception.ResourceNotFoundException;
+import com.ddrissq.sigdosi.common.mapping.util.StringFunctions;
 import com.ddrissq.sigdosi.common.util.ValueResolver;
 import com.ddrissq.sigdosi.healthcarenetwork.dms.model.Dms;
 import com.ddrissq.sigdosi.healthcarenetwork.dms.service.DmsService;
@@ -85,9 +86,10 @@ public class RissServiceImpl implements RissService {
     }
 
     private void validateUniqueDmsName(UUID dms, String name, UUID id) {
+        String capitalizedName = StringFunctions.capitalize(name);
         boolean exists = id == null
-                ? repository.existsByDmsIdAndNameIgnoreCase(dms, name.trim())
-                : repository.existsByDmsIdAndNameIgnoreCaseAndIdNot(dms, name.trim(), id);
+                ? repository.existsByDmsIdAndNameIgnoreCase(dms, capitalizedName)
+                : repository.existsByDmsIdAndNameIgnoreCaseAndIdNot(dms, capitalizedName, id);
         if (exists) {
             throw new ResourceAlreadyExistsException(
                     RissErrorDescriptor.ALREADY_EXISTS);

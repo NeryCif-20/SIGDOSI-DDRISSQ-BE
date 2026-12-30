@@ -3,6 +3,7 @@ package com.ddrissq.sigdosi.healthcarenetwork.community.service;
 import com.ddrissq.sigdosi.common.dto.Range;
 import com.ddrissq.sigdosi.common.exception.ResourceAlreadyExistsException;
 import com.ddrissq.sigdosi.common.exception.ResourceNotFoundException;
+import com.ddrissq.sigdosi.common.mapping.util.StringFunctions;
 import com.ddrissq.sigdosi.common.util.ValueResolver;
 import com.ddrissq.sigdosi.healthcarenetwork.community.dto.*;
 import com.ddrissq.sigdosi.healthcarenetwork.community.error.CommunityErrorDescriptor;
@@ -112,11 +113,13 @@ public class CommunityServiceImpl implements CommunityService {
 
     private void validateUniqueRissNameTerritorySector(
             UUID riss, String name, Short territory, String sector, UUID id) {
+        String capitalizedName = StringFunctions.capitalize(name);
+        String upperSector = StringFunctions.toUpperCase(sector);
         boolean exists = id == null
                 ? repository.existsByRissIdAndNameIgnoreCaseAndTerritoryAndSectorIgnoreCase(
-                        riss, name.trim(), territory, sector)
+                        riss, capitalizedName, territory, upperSector)
                 : repository.existsByRissIdAndNameIgnoreCaseAndTerritoryAndSectorIgnoreCaseAndIdNot(
-                        riss, name.trim(), territory, sector, id);
+                        riss, capitalizedName, territory, upperSector, id);
         if (exists) {
             throw new ResourceAlreadyExistsException(
                     CommunityErrorDescriptor.ALREADY_EXISTS);

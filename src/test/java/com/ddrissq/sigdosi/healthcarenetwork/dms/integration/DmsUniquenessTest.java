@@ -64,7 +64,6 @@ class DmsUniquenessTest {
     }
 
     @Test
-    @Disabled(value = "Defecto: la unicidad se comprueba sin compactar espacios internos y la base responde 500")
     @DisplayName(value = "No admite al crear un nombre que al normalizar espacios internos ya existe")
     void givenNameWithExtraSpaces_whenCreate_thenReturns409() {
         // Given
@@ -77,7 +76,6 @@ class DmsUniquenessTest {
     }
 
     @Test
-    @Disabled(value = "Defecto: la unicidad se comprueba sin compactar espacios internos y la base responde 500")
     @DisplayName(value = "No admite al actualizar un nombre que al normalizar espacios internos ya existe")
     void givenNameWithExtraSpaces_whenUpdate_thenReturns409() {
         // Given

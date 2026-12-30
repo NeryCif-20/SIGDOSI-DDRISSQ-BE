@@ -3,6 +3,7 @@ package com.ddrissq.sigdosi.healthcarenetwork.dms.service;
 
 import com.ddrissq.sigdosi.common.exception.ResourceAlreadyExistsException;
 import com.ddrissq.sigdosi.common.exception.ResourceNotFoundException;
+import com.ddrissq.sigdosi.common.mapping.util.StringFunctions;
 import com.ddrissq.sigdosi.common.util.ValueResolver;
 import com.ddrissq.sigdosi.healthcarenetwork.dms.dto.DmsCreateRequest;
 import com.ddrissq.sigdosi.healthcarenetwork.dms.dto.DmsResponse;
@@ -19,7 +20,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.util.StringUtils;
 
 import java.util.UUID;
 
@@ -75,7 +75,7 @@ public class DmsServiceImpl implements DmsService {
     }
 
     private void validateUniqueName(String name, UUID id) {
-        String capitalizedName = StringUtils.capitalize(name.trim());
+        String capitalizedName = StringFunctions.capitalize(name);
         boolean exists = id == null
                 ? repository.existsByNameIgnoreCase(capitalizedName)
                 : repository.existsByNameIgnoreCaseAndIdNot(capitalizedName, id);

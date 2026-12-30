@@ -70,7 +70,6 @@ class CommunityAdministrationTest {
     }
 
     @Test
-    @Disabled(value = "Defecto: la unicidad se comprueba sin compactar espacios internos y la base responde 500")
     @DisplayName(value = "No admite al crear un nombre que al normalizar espacios internos ya existe")
     void givenNameWithExtraSpaces_whenCreate_thenReturns409() {
         // Given
@@ -83,7 +82,6 @@ class CommunityAdministrationTest {
     }
 
     @Test
-    @Disabled(value = "Defecto: la unicidad se comprueba sin compactar espacios internos y la base responde 500")
     @DisplayName(value = "No admite al actualizar un nombre que al normalizar espacios internos ya existe")
     void givenNameWithExtraSpaces_whenUpdate_thenReturns409() {
         // Given
@@ -118,7 +116,6 @@ class CommunityAdministrationTest {
     }
 
     @Test
-    @Disabled(value = "Defecto: el PATCH no valida el territorio; un negativo llega a la base y responde 500")
     @DisplayName(value = "Rechaza con 400 un territorio negativo al actualizar")
     void givenNegativeTerritory_whenUpdate_thenReturns400() {
         // Given
@@ -130,7 +127,6 @@ class CommunityAdministrationTest {
     }
 
     @Test
-    @Disabled(value = "Defecto: el PATCH no exige un territorio positivo como la creación y guarda 0")
     @DisplayName(value = "Rechaza con 400 un territorio cero al actualizar")
     void givenZeroTerritory_whenUpdate_thenReturns400() {
         // Given
@@ -142,7 +138,6 @@ class CommunityAdministrationTest {
     }
 
     @Test
-    @Disabled(value = "Defecto: el PATCH no exige una población positiva como la creación y la guarda")
     @DisplayName(value = "Rechaza con 400 una población negativa al actualizar")
     void givenNegativePopulation_whenUpdate_thenReturns400() {
         // Given

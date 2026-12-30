@@ -227,6 +227,20 @@ class HealthFacilityControllerTest {
         verifyNoInteractions(service);
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"[200,0]", "[0,91]", "[1e400,0]", "[1,2,3]"})
+    @DisplayName(value = "Devuelve 400 BAD REQUEST cuando las coordenadas no son válidas al crear")
+    void givenInvalidCoordinates_whenCreate_thenReturns400BadRequest(String coordinates) {
+        // Given
+        ErrorDescriptor descriptor = givenValidationMessage();
+        // When
+        MvcTestResult result = exchangeCreate(
+                "{\"location\":{\"type\":\"Point\",\"coordinates\":%s}}".formatted(coordinates));
+        // Then
+        assertInvalidField(result, descriptor, "location");
+        verifyNoInteractions(service);
+    }
+
     @Test
     @DisplayName(value = "Devuelve 400 BAD REQUEST cuando el estado no es un valor admitido")
     void givenUnknownStatus_whenCreate_thenReturns400BadRequest() {
