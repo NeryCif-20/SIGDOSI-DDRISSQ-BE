@@ -14,6 +14,12 @@ import java.util.UUID;
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class FacilityElementSpecification {
 
+    public static Specification<FacilityElement> hasHealthFacility(UUID healthFacilityId) {
+        return (root, query, builder) -> builder.equal(
+                root.get("healthFacility").get("id"),
+                healthFacilityId);
+    }
+
     public static Specification<FacilityElement> hasBuildingMaterial(Collection<UUID> buildingMaterials) {
         return (root, query, builder) -> {
             if (buildingMaterials == null || buildingMaterials.isEmpty()) {

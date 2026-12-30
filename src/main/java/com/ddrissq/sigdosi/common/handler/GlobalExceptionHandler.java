@@ -19,6 +19,7 @@ import org.hibernate.exception.ConstraintViolationException;
 import org.jspecify.annotations.Nullable;
 import org.springframework.beans.TypeMismatchException;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.core.PropertyReferenceException;
 import org.springframework.http.*;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
@@ -114,6 +115,18 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             }
         }
         throw ex;
+    }
+
+    @ExceptionHandler(exception = PropertyReferenceException.class)
+    public ProblemDetail handlePropertyReferenceException(PropertyReferenceException ex) {
+        ErrorDescriptor descriptor = HttpErrorDescriptor.REQUEST_SORT_PROPERTY_UNKNOWN;
+        ProblemDetail detail = ProblemDetail.forStatusAndDetail(
+                HttpStatus.BAD_REQUEST,
+                messageService.getMessage(descriptor.messageKey(), ex.getPropertyName()));
+        detail.setTitle(messageService.getMessage(descriptor.titleKey()));
+        detail.setProperty("code", descriptor.code());
+        detail.setProperty("timestamp", Instant.now());
+        return detail;
     }
 
     @ExceptionHandler(exception = BusinessRuleException.class)

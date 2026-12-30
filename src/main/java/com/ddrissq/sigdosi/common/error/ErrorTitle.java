@@ -12,6 +12,7 @@ public enum ErrorTitle {
     HTTP_REQUEST_COOKIE("error.title.http.request.cookie"),
     HTTP_REQUEST_METHOD("error.title.http.request.method"),
     HTTP_REQUEST_MEDIA_TYPE("error.title.http.request.media-type"),
+    HTTP_REQUEST_SORT("error.title.http.request.sort"),
     RESOURCE_NOT_FOUND("error.title.resource.not-found"),
     RESOURCE_ALREADY_EXISTS("error.title.resource.already-exists"),
     BUSINESS_RULE("error.title.business-rule"),

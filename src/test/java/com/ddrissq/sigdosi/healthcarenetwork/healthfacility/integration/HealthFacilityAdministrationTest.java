@@ -8,7 +8,6 @@ import com.ddrissq.sigdosi.shared.support.TestLocks;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -115,14 +114,68 @@ class HealthFacilityAdministrationTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"/health-facilities", "/dms", "/communities"})
-    @Disabled(value = "Defecto: ordenar por una propiedad inexistente no se controla y responde 500")
+    @CsvSource(value = {
+            "/health-facilities?sort=inexistente, inexistente",
+            "/health-facilities?sort=community.inexistente, inexistente",
+            "/dms?sort=inexistente, inexistente",
+            "/communities?sort=inexistente, inexistente",
+            "/users?sort=profile.inexistente, inexistente"})
     @DisplayName(value = "Ordenar por una propiedad inexistente es un error del cliente")
-    void givenUnknownSortProperty_whenList_thenReturnsClientError(String path) {
+    void givenUnknownSortProperty_whenList_thenReturnsClientError(String path, String property) {
         // When
-        HttpResponse<String> response = api.get(path + "?sort=inexistente", token);
+        HttpResponse<String> response = api.get(path, token);
         // Then
-        assertThat(response.statusCode()).as(response.body()).isBetween(400, 499);
+        api.assertError(response, 400, "REQUEST_SORT_PROPERTY_UNKNOWN");
+        JsonNode problem = mapper.readTree(response.body());
+        assertThat(problem.get("title").asString()).isEqualTo("Error en el ordenamiento");
+        assertThat(problem.get("detail").asString())
+                .isEqualTo("No es posible ordenar por la propiedad '" + property + "'");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "/health-facilities",
+            "/health-facilities?sort=totalLandArea,desc",
+            "/health-facilities?sort=community.name&sort=createdAt,desc&page=0&size=1",
+            "/dms?sort=name",
+            "/users?sort=profile.firstName,desc"})
+    @DisplayName(value = "Los ordenamientos válidos, anidados o predeterminados siguen funcionando")
+    void givenValidSort_whenList_thenReturnsPage(String path) {
+        // When
+        HttpResponse<String> response = api.get(path, token);
+        // Then
+        assertThat(body(response).get("content").size()).isPositive();
+    }
+
+    @Test
+    @DisplayName(value = "Un inmueble arrendado se crea, actualiza, consulta y filtra")
+    void givenLeasedProperty_whenCreateUpdateAndSearch_thenKeepsTheValue() {
+        // Given
+        UUID community = stored("community_id", UUID.class);
+        Map<String, Object> request = Map.ofEntries(
+                Map.entry("community", community),
+                Map.entry("type", stored("health_facility_type_id", UUID.class)),
+                Map.entry("isHeadquarters", false),
+                Map.entry("status", "ACTIVE"),
+                Map.entry("totalLandArea", 100),
+                Map.entry("buildingFootprint", 50),
+                Map.entry("availableExpansionArea", 10),
+                Map.entry("propertyTenure", "PRIVATE"),
+                Map.entry("propertyStatus", "LEASED"));
+        // When
+        HttpResponse<String> created = api.post("/health-facilities", token, request);
+        patch(Map.of("propertyStatus", "LEASED"));
+        // Then
+        assertThat(created.statusCode()).as(created.body()).isEqualTo(201);
+        UUID createdId = UUID.fromString(mapper.readTree(created.body()).get("id").asString());
+        for (UUID id : List.of(createdId, facility)) {
+            JsonNode found = body(api.get("/health-facilities/" + id, token));
+            assertThat(found.get("propertyStatus").asString()).isEqualTo("LEASED");
+        }
+        assertThat(stored("property_tenure", String.class)).isEqualTo("OWN");
+        String filtered = "/health-facilities?communities=" + community + "&propertyStatuses=";
+        assertThat(body(api.get(filtered + "LEASED", token)).get("content").size()).isEqualTo(2);
+        assertThat(body(api.get(filtered + "REGISTERED", token)).get("content").size()).isZero();
     }
 
     @Test

@@ -27,6 +27,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 import org.springframework.web.multipart.MultipartFile;
+import software.amazon.awssdk.awscore.exception.AwsServiceException;
+import software.amazon.awssdk.core.exception.SdkException;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.*;
@@ -79,7 +81,7 @@ public class S3StorageServiceImpl implements StorageService {
     @Retryable(
             includes = InternalStorageException.class,
             maxRetries = 4,
-            delay = 60_000,
+            delayString = "${app.retry.storage.delay:60s}",
             multiplier = 2)
     public void deleteRolledBackFile(StorageCreatedEvent event) {
         delete(StorageDeletedEvent.builder()
@@ -92,7 +94,7 @@ public class S3StorageServiceImpl implements StorageService {
     @Retryable(
             includes = InternalStorageException.class,
             maxRetries = 4,
-            delay = 60_000,
+            delayString = "${app.retry.storage.delay:60s}",
             multiplier = 2)
     @Override
     public void delete(StorageDeletedEvent event) {
@@ -121,7 +123,7 @@ public class S3StorageServiceImpl implements StorageService {
     @Retryable(
             includes = InternalStorageException.class,
             maxRetries = 4,
-            delay = 60_000,
+            delayString = "${app.retry.storage.delay:60s}",
             multiplier = 2)
     @Override
     public void deleteDirectory(StorageDirectoryDeletedEvent event) {
@@ -131,22 +133,26 @@ public class S3StorageServiceImpl implements StorageService {
                 .bucket(getBucket())
                 .prefix(prefix)
                 .build();
-        s3Client.listObjectsV2Paginator(request).forEach(page -> {
-            List<S3Object> objects = page.contents();
-            if (!objects.isEmpty()) {
-                List<ObjectIdentifier> keys = objects.stream()
-                        .map(object -> ObjectIdentifier.builder()
-                                .key(object.key())
-                                .build())
-                        .toList();
-                DeleteObjectsResponse response = deleteObjects(keys);
-                if (response.hasErrors()) {
-                    log.error("Failed to delete directory '{}'.", prefix);
-                    throw new InternalStorageException(
-                            "Failed to delete directory '%s'.".formatted(prefix));
+        try {
+            s3Client.listObjectsV2Paginator(request).forEach(page -> {
+                List<S3Object> objects = page.contents();
+                if (!objects.isEmpty()) {
+                    List<ObjectIdentifier> keys = objects.stream()
+                            .map(object -> ObjectIdentifier.builder()
+                                    .key(object.key())
+                                    .build())
+                            .toList();
+                    DeleteObjectsResponse response = deleteObjects(keys);
+                    if (response.hasErrors()) {
+                        log.error("Failed to delete directory '{}'.", prefix);
+                        throw new InternalStorageException(
+                                "Failed to delete directory '%s'.".formatted(prefix));
+                    }
                 }
-            }
-        });
+            });
+        } catch (SdkException ex) {
+            throw toRetryable(ex);
+        }
     }
 
     @Override
@@ -196,7 +202,22 @@ public class S3StorageServiceImpl implements StorageService {
                 .bucket(getBucket())
                 .delete(delete)
                 .build();
-        return s3Client.deleteObjects(request);
+        try {
+            return s3Client.deleteObjects(request);
+        } catch (SdkException ex) {
+            throw toRetryable(ex);
+        }
+    }
+
+    /**
+     * Only throttling, server errors and communication failures are worth retrying, after the attempts the SDK
+     * already makes. Anything else is returned as it is, so it fails at once.
+     */
+    private RuntimeException toRetryable(SdkException ex) {
+        boolean temporary = ex instanceof AwsServiceException serviceException
+                ? serviceException.isThrottlingException() || serviceException.statusCode() >= 500
+                : ex.getCause() instanceof IOException || ex.retryable();
+        return temporary ? new InternalStorageException(ex.getMessage(), ex) : ex;
     }
 
     private String getBucket() {

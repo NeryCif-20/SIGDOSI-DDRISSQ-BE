@@ -102,9 +102,10 @@ public class PlanServiceImpl implements PlanService {
     @Override
     public List<PlanResponse> getAll(UUID healthFacilityId, PlanSearchRequest request) {
         Specification<Plan> spec = Specification.allOf(
+                PlanSpecification.hasHealthFacility(healthFacilityId),
                 PlanSpecification.hasType(request.types()),
                 PlanSpecification.hasVersion(request.version()));
-        return repository.findAllByHealthFacilityId(healthFacilityId, spec).stream()
+        return repository.findAll(spec).stream()
                 .map(mapper::toResponse)
                 .toList();
     }

@@ -42,9 +42,10 @@ public class FacilityElementServiceImpl implements FacilityElementService {
     public List<FacilityElementResponse> get(UUID healthFacilityId, FacilityElementSearchRequest request) {
         healthFacilityService.getByIdOrThrow(healthFacilityId);
         Specification<FacilityElement> spec = Specification.allOf(
+                FacilityElementSpecification.hasHealthFacility(healthFacilityId),
                 FacilityElementSpecification.hasBuildingElementName(request.search()),
                 FacilityElementSpecification.hasBuildingMaterial(request.buildingMaterials()));
-        return repository.findAllByHealthFacilityId(healthFacilityId, spec).stream()
+        return repository.findAll(spec).stream()
                 .map(mapper::toResponse)
                 .toList();
     }

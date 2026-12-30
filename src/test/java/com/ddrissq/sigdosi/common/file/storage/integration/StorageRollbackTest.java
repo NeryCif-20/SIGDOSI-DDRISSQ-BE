@@ -25,6 +25,7 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.util.StringUtils;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -62,6 +63,7 @@ class StorageRollbackTest {
     static void isolatedStorage(DynamicPropertyRegistry registry) {
         registry.add("app.files.storage.type", () -> "local");
         registry.add("app.files.storage.local.path", () -> storage.resolve("files").toString());
+        registry.add("app.retry.storage.delay", () -> "10ms");
     }
 
     @BeforeEach
@@ -203,7 +205,8 @@ class StorageRollbackTest {
         })).isSameAs(original);
         awaitFileTasks(completed + 1);
         assertThat(file(saved.getFirst())).isDirectory();
-        assertThat(output).contains("Failed to delete file '" + saved.getFirst() + "'");
+        assertThat(StringUtils.countOccurrencesOf(
+                output.getOut(), "Failed to delete file '" + saved.getFirst() + "'")).isEqualTo(5);
     }
 
     private String save() {

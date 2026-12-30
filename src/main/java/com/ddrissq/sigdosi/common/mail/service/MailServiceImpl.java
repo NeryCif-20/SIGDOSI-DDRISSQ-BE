@@ -6,6 +6,7 @@ import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.mail.MailException;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.resilience.annotation.Retryable;
@@ -27,7 +28,7 @@ public class MailServiceImpl implements MailService {
     @Async(value = "mailAsyncExecutor")
     @Retryable(
             includes = InternalMailException.class,
-            delay = 30_000,
+            delayString = "${app.retry.mail.delay:30s}",
             multiplier = 4)
     @Override
     public void sendMail(SendMailCommand command) {
@@ -42,7 +43,7 @@ public class MailServiceImpl implements MailService {
             helper.setSubject(command.subject());
             helper.setText(html, true);
             mailSender.send(message);
-        } catch (MessagingException ex) {
+        } catch (MessagingException | MailException ex) {
             log.error("Failed to send the email to '{}' with the subject '{}'.",
                     command.to(),
                     command.subject(),

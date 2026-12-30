@@ -5,6 +5,7 @@ public enum PropertyStatus {
     REGISTERED,
     DONATED,
     ASSIGNED,
-    ON_LOAN
+    ON_LOAN,
+    LEASED
 
 }

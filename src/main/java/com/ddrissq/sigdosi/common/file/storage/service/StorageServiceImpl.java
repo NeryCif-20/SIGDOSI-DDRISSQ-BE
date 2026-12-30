@@ -96,7 +96,7 @@ public class StorageServiceImpl implements StorageService {
     @Retryable(
             includes = InternalStorageException.class,
             maxRetries = 4,
-            delay = 60_000,
+            delayString = "${app.retry.storage.delay:60s}",
             multiplier = 2)
     public void deleteRolledBackFile(StorageCreatedEvent event) {
         delete(StorageDeletedEvent.builder()
@@ -109,7 +109,7 @@ public class StorageServiceImpl implements StorageService {
     @Retryable(
             includes = InternalStorageException.class,
             maxRetries = 4,
-            delay = 60_000,
+            delayString = "${app.retry.storage.delay:60s}",
             multiplier = 2)
     @Override
     public void delete(StorageDeletedEvent event) {
@@ -136,7 +136,7 @@ public class StorageServiceImpl implements StorageService {
     @Retryable(
             includes = InternalStorageException.class,
             maxRetries = 4,
-            delay = 60_000,
+            delayString = "${app.retry.storage.delay:60s}",
             multiplier = 2)
     @Override
     public void deleteDirectory(StorageDirectoryDeletedEvent event) {

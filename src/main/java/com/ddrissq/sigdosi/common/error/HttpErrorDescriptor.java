@@ -43,7 +43,10 @@ public enum HttpErrorDescriptor implements ErrorDescriptor {
             ErrorTitle.HTTP_REQUEST_MEDIA_TYPE),
     REQUEST_MEDIA_TYPE_UNACCEPTED(
             "error.http.request.media-type.unaccepted",
-            ErrorTitle.HTTP_REQUEST_MEDIA_TYPE);
+            ErrorTitle.HTTP_REQUEST_MEDIA_TYPE),
+    REQUEST_SORT_PROPERTY_UNKNOWN(
+            "error.http.request.sort.property.unknown",
+            ErrorTitle.HTTP_REQUEST_SORT);
 
     private final String messageKey;
     private final ErrorTitle errorTitle;

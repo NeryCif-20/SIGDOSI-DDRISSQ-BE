@@ -18,7 +18,6 @@ import com.ddrissq.sigdosi.healthcarenetwork.riss.support.RissTestData;
 import com.ddrissq.sigdosi.shared.annotation.JpaTest;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -136,7 +135,6 @@ class HealthFacilityRepositoryTest {
     }
 
     @Test
-    @Disabled(value = "Defecto: la base admite property_status 'LEASED' y el enum PropertyStatus no lo tiene")
     @DisplayName(value = "Toda situación del inmueble que la base admite se puede leer")
     void givenPropertyStatusAllowedByTheDatabase_whenRead_thenSucceeds() {
         // Given

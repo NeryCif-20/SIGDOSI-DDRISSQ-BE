@@ -13,6 +13,12 @@ import java.util.UUID;
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class PlanSpecification {
 
+    public static Specification<Plan> hasHealthFacility(UUID healthFacilityId) {
+        return (root, query, builder) -> builder.equal(
+                root.get("healthFacility").get("id"),
+                healthFacilityId);
+    }
+
     public static Specification<Plan> hasType(Set<UUID> types) {
         return (root, query, builder) -> {
             if (types == null || types.isEmpty()) {
