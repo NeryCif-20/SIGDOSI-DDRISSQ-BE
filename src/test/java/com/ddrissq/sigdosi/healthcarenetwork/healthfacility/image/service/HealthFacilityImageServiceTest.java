@@ -102,7 +102,7 @@ class HealthFacilityImageServiceTest {
         // Given
         HealthFacility facility = HealthFacilityTestData.aHealthFacility().build();
         HealthFacilityImageResponse expected = new HealthFacilityImageResponse(ID, PATH);
-        given(healthFacilityService.getByIdForImageOrThrow(FACILITY_ID)).willReturn(facility);
+        given(healthFacilityService.getLockedByIdOrThrow(FACILITY_ID)).willReturn(facility);
         given(repository.countByHealthFacilityId(FACILITY_ID)).willReturn(LIMIT - 1);
         given(storageService.save(eq(file), any(StoragePath.class))).willReturn(PATH);
         given(mapper.toResponse(any())).willReturn(expected);
@@ -112,7 +112,7 @@ class HealthFacilityImageServiceTest {
         HealthFacilityImageResponse response = service(LIMIT).create(FACILITY_ID, request());
         // Then
         assertThat(response).isEqualTo(expected);
-        verify(healthFacilityService).getByIdForImageOrThrow(FACILITY_ID);
+        verify(healthFacilityService).getLockedByIdOrThrow(FACILITY_ID);
         verify(repository).countByHealthFacilityId(FACILITY_ID);
         verify(storageService).save(eq(file), directory.capture());
         verify(repository).save(saved.capture());
@@ -171,13 +171,13 @@ class HealthFacilityImageServiceTest {
     void givenImageOfFacility_whenDelete_thenDeletesAndPublishesEvent() {
         // Given
         HealthFacilityImage image = HealthFacilityImageTestData.anImage().build();
-        given(repository.findByIdAndHealthFacilityId(ID, FACILITY_ID)).willReturn(Optional.of(image));
+        given(repository.findLockedByIdAndHealthFacilityId(ID, FACILITY_ID)).willReturn(Optional.of(image));
         ArgumentCaptor<StorageDeletedEvent> event = ArgumentCaptor.forClass(StorageDeletedEvent.class);
         // When
         service(LIMIT).delete(FACILITY_ID, ID);
         // Then
         verify(healthFacilityService).getByIdOrThrow(FACILITY_ID);
-        verify(repository).findByIdAndHealthFacilityId(ID, FACILITY_ID);
+        verify(repository).findLockedByIdAndHealthFacilityId(ID, FACILITY_ID);
         verify(repository).delete(image);
         verify(eventPublisher).publishEvent(event.capture());
         assertThat(event.getValue().paths()).containsExactly(PATH);
@@ -187,11 +187,11 @@ class HealthFacilityImageServiceTest {
     @DisplayName(value = "No elimina una imagen que no pertenece al establecimiento")
     void givenImageOfAnotherFacility_whenDelete_thenThrowsNotFound() {
         // Given
-        given(repository.findByIdAndHealthFacilityId(ID, DIFFERENT_FACILITY_ID)).willReturn(Optional.empty());
+        given(repository.findLockedByIdAndHealthFacilityId(ID, DIFFERENT_FACILITY_ID)).willReturn(Optional.empty());
         // When + Then
         assertError(() -> service(LIMIT).delete(DIFFERENT_FACILITY_ID, ID),
                 ResourceNotFoundException.class, HealthFacilityImageErrorDescriptor.NOT_FOUND);
-        verify(repository).findByIdAndHealthFacilityId(ID, DIFFERENT_FACILITY_ID);
+        verify(repository).findLockedByIdAndHealthFacilityId(ID, DIFFERENT_FACILITY_ID);
         verify(repository, never()).delete(any());
         verifyNoInteractions(eventPublisher);
     }

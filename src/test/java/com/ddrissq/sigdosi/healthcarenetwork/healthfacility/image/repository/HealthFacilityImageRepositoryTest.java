@@ -70,8 +70,8 @@ class HealthFacilityImageRepositoryTest {
     @DisplayName(value = "No encuentra una imagen a través de otro establecimiento")
     void givenImage_whenFindByIdAndFacility_thenRequiresItsOwner() {
         // When + Then
-        assertThat(repository.findByIdAndHealthFacilityId(image.getId(), facility.getId())).contains(image);
-        assertThat(repository.findByIdAndHealthFacilityId(image.getId(), otherFacility.getId())).isEmpty();
+        assertThat(repository.findLockedByIdAndHealthFacilityId(image.getId(), facility.getId())).contains(image);
+        assertThat(repository.findLockedByIdAndHealthFacilityId(image.getId(), otherFacility.getId())).isEmpty();
     }
 
     @Test

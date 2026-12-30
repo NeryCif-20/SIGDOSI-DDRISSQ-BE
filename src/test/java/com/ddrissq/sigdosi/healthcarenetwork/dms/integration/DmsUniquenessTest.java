@@ -7,7 +7,6 @@ import com.ddrissq.sigdosi.shared.support.TestLocks;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.env.Environment;
@@ -89,7 +88,6 @@ class DmsUniquenessTest {
     }
 
     @Test
-    @Disabled(value = "Defecto: la violación de unicidad concurrente no se traduce a 409 y responde 500")
     @DisplayName(value = "De dos altas simultáneas con el mismo nombre una se crea y la otra recibe 409")
     void givenConcurrentCreations_whenSameName_thenOneReturns409() {
         // Given
@@ -108,7 +106,6 @@ class DmsUniquenessTest {
     }
 
     @Test
-    @Disabled(value = "Defecto: la violación de unicidad de un renombrado simultáneo responde 500")
     @DisplayName(value = "De dos renombrados simultáneos al mismo nombre uno se aplica y el otro recibe 409")
     void givenConcurrentRenames_whenSameName_thenOneReturns409() {
         // Given

@@ -65,7 +65,7 @@ public class HealthFacilityServiceImpl implements HealthFacilityService {
 
     @Override
     public HealthFacilityResponse update(UUID id, HealthFacilityUpdateRequest request) {
-        HealthFacility healthFacility = getByIdOrThrow(id);
+        HealthFacility healthFacility = getLockedByIdOrThrow(id);
         Community community = ValueResolver.resolveByKey(
                 request.community(),
                 healthFacility.getCommunity(),
@@ -134,8 +134,8 @@ public class HealthFacilityServiceImpl implements HealthFacilityService {
     }
 
     @Override
-    public HealthFacility getByIdForImageOrThrow(UUID id) {
-        return repository.findByIdForImage(id)
+    public HealthFacility getLockedByIdOrThrow(UUID id) {
+        return repository.findLockedById(id)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         HealthFacilityErrorDescriptor.NOT_FOUND));
     }

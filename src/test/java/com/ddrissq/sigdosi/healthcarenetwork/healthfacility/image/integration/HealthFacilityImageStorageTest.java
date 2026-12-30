@@ -32,7 +32,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
@@ -207,9 +209,8 @@ class HealthFacilityImageStorageTest {
     }
 
     @Test
-    @Disabled(value = "Defecto: el segundo borrado simultáneo falla por bloqueo optimista y responde 500")
-    @DisplayName(value = "De dos borrados simultáneos de una imagen ninguno termina en error del servidor")
-    void givenConcurrentDeletions_whenSameImage_thenNeitherFailsWithServerError() {
+    @DisplayName(value = "De dos borrados simultáneos de una imagen uno recibe 202 y el otro 404")
+    void givenConcurrentDeletions_whenSameImage_thenOneReturns404() {
         // Given
         HttpResponse<String> uploaded = upload(facility, ImageContentTestData.png());
         UUID image = id(uploaded);
@@ -223,9 +224,27 @@ class HealthFacilityImageStorageTest {
                 List.of(request, request));
         // Then
         assertThat(rows(facility)).isZero();
-        assertThat(responses).extracting(HttpResponse::statusCode)
-                .contains(202)
-                .allMatch(status -> status == 202 || status == 404);
+        assertThat(responses).extracting(HttpResponse::statusCode).containsExactlyInAnyOrder(202, 404);
+    }
+
+    @Test
+    @DisplayName(value = "Borrar una imagen no espera a la actualización ni a la subida pendientes del establecimiento")
+    void givenPendingUpdateAndUpload_whenDeleteImage_thenNoneBlocksEachOther() {
+        // Given
+        UUID image = id(upload(facility, ImageContentTestData.png()));
+        List<Integer> deletion = new ArrayList<>();
+        // When
+        List<HttpResponse<String>> responses = locks.whileLocked(
+                () -> jdbc.queryForList("SELECT id FROM health_facility WHERE id = ? FOR UPDATE", facility),
+                () -> deletion.add(api.delete(images(facility) + "/" + image, token).statusCode()),
+                List.of(
+                        () -> api.sendAsync("PATCH", "/health-facilities/" + facility, token,
+                                Map.of("status", "INACTIVE")),
+                        () -> api.send(uploadRequest(facility, ImageContentTestData.png()))));
+        // Then
+        assertThat(deletion).containsExactly(202);
+        assertThat(responses).extracting(HttpResponse::statusCode).containsExactly(200, 201);
+        assertThat(rows(facility)).isOne();
     }
 
     private String images(UUID healthFacility) {

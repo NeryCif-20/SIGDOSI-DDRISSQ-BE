@@ -28,8 +28,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
-import java.util.function.Supplier;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -128,23 +126,54 @@ class HealthFacilityAdministrationTest {
     }
 
     @Test
-    @DisplayName(value = "Dos actualizaciones simultáneas de áreas no dejan una combinación inválida")
-    void givenConcurrentAreaUpdates_whenBothAreValidAlone_thenKeepsAConsistentRow() {
-        // Given
-        Supplier<CompletableFuture<HttpResponse<String>>> footprint = () -> api.sendAsync(
-                "PATCH", "/health-facilities/" + facility, token, Map.of("buildingFootprint", 80));
-        Supplier<CompletableFuture<HttpResponse<String>>> expansion = () -> api.sendAsync(
-                "PATCH", "/health-facilities/" + facility, token, Map.of("availableExpansionArea", 40));
+    @DisplayName(value = "Dos actualizaciones simultáneas de campos distintos conservan ambos cambios")
+    void givenConcurrentUpdates_whenDifferentFields_thenKeepsBoth() {
         // When
-        List<HttpResponse<String>> responses = locks.whileLocked(
+        List<HttpResponse<String>> responses = patchConcurrently(
+                Map.of("status", "INACTIVE"), Map.of("notes", "<p>Nota</p>"));
+        // Then
+        assertThat(responses).extracting(HttpResponse::statusCode).containsExactly(200, 200);
+        assertThat(stored("status", String.class)).isEqualTo("INACTIVE");
+        assertThat(stored("notes", String.class)).isEqualTo("<p>Nota</p>");
+    }
+
+    @Test
+    @DisplayName(value = "Dos actualizaciones simultáneas de áreas compatibles se aplican ambas")
+    void givenConcurrentAreaUpdates_whenCompatible_thenKeepsBoth() {
+        // When
+        List<HttpResponse<String>> responses = patchConcurrently(
+                Map.of("buildingFootprint", 80), Map.of("availableExpansionArea", 15));
+        // Then
+        assertThat(responses).extracting(HttpResponse::statusCode).containsExactly(200, 200);
+        assertThat(stored("building_footprint", BigDecimal.class)).isEqualByComparingTo("80");
+        assertThat(stored("available_expansion_area", BigDecimal.class)).isEqualByComparingTo("15");
+    }
+
+    @Test
+    @DisplayName(value = "La segunda actualización de áreas se valida contra el resultado de la primera")
+    void givenConcurrentAreaUpdates_whenIncompatibleTogether_thenRejectsTheSecond() {
+        // When: each one fits the total area on its own, but not both
+        List<HttpResponse<String>> responses = patchConcurrently(
+                Map.of("buildingFootprint", 80), Map.of("availableExpansionArea", 40));
+        // Then
+        assertThat(responses.getFirst().statusCode()).as(responses.getFirst().body()).isEqualTo(200);
+        api.assertError(responses.getLast(), 400, "TOTAL_LAND_AREA_EXCEEDED");
+        assertThat(stored("building_footprint", BigDecimal.class)).isEqualByComparingTo("80");
+        assertThat(stored("available_expansion_area", BigDecimal.class)).isEqualByComparingTo("10");
+    }
+
+    /**
+     * Both requests queue behind a lock on the facility, so they run in the given order.
+     */
+    private List<HttpResponse<String>> patchConcurrently(Map<String, Object> first, Map<String, Object> second) {
+        String path = "/health-facilities/" + facility;
+        return locks.whileLocked(
                 () -> jdbc.queryForList("SELECT id FROM health_facility WHERE id = ? FOR UPDATE", facility),
                 () -> {
                 },
-                List.of(footprint, expansion));
-        // Then
-        assertThat(responses).extracting(HttpResponse::statusCode).containsExactly(200, 200);
-        assertThat(stored("building_footprint + available_expansion_area <= total_land_area", Boolean.class))
-                .isTrue();
+                List.of(
+                        () -> api.sendAsync("PATCH", path, token, first),
+                        () -> api.sendAsync("PATCH", path, token, second)));
     }
 
     private void patch(Map<String, Object> body) {

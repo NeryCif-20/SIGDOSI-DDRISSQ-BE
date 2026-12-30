@@ -7,7 +7,6 @@ import com.ddrissq.sigdosi.shared.support.TestLocks;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -68,7 +67,6 @@ class HealthFacilityTypeAdministrationTest {
     }
 
     @Test
-    @Disabled(value = "Defecto: la violación de unicidad concurrente no se traduce a 409 y responde 500")
     @DisplayName(value = "De dos altas simultáneas con el mismo código una se crea y la otra recibe 409")
     void givenConcurrentCreations_whenSameCode_thenOneReturns409() {
         // Given

@@ -193,13 +193,13 @@ class HealthFacilityServiceTest {
         HealthFacilityUpdateRequest request = HealthFacilityRequestTestData.anUpdateRequest()
                 .community(COMMUNITY)
                 .build();
-        given(repository.findById(ID)).willReturn(Optional.of(facility));
+        given(repository.findLockedById(ID)).willReturn(Optional.of(facility));
         // When
         service.update(ID, request);
         // Then
         assertThat(facility.getCommunity()).isSameAs(community);
         assertThat(facility.getType()).isSameAs(type);
-        verify(repository).findById(ID);
+        verify(repository).findLockedById(ID);
         verify(mapper).updateHealthFacility(request, facility);
         verify(mapper).toResponse(facility);
         verifyNoInteractions(communityService, healthFacilityTypeService);
@@ -212,7 +212,7 @@ class HealthFacilityServiceTest {
         HealthFacility facility = existing();
         Community community = community(CommunityTestConstants.DIFFERENT_ID);
         HealthFacilityType type = type(HealthFacilityTypeTestConstants.DIFFERENT_ID);
-        given(repository.findById(ID)).willReturn(Optional.of(facility));
+        given(repository.findLockedById(ID)).willReturn(Optional.of(facility));
         given(communityService.getByIdOrThrow(community.getId())).willReturn(community);
         given(healthFacilityTypeService.getByIdOrThrow(type.getId())).willReturn(type);
         // When
@@ -223,7 +223,7 @@ class HealthFacilityServiceTest {
         // Then
         assertThat(facility.getCommunity()).isSameAs(community);
         assertThat(facility.getType()).isSameAs(type);
-        verify(repository).findById(ID);
+        verify(repository).findLockedById(ID);
         verify(communityService).getByIdOrThrow(community.getId());
         verify(healthFacilityTypeService).getByIdOrThrow(type.getId());
     }
@@ -236,7 +236,7 @@ class HealthFacilityServiceTest {
             BigDecimal footprint,
             BigDecimal expansion) {
         // Given
-        given(repository.findById(ID)).willReturn(Optional.of(existing()));
+        given(repository.findLockedById(ID)).willReturn(Optional.of(existing()));
         HealthFacilityUpdateRequest request = HealthFacilityRequestTestData.anUpdateRequest()
                 .totalLandArea(total)
                 .buildingFootprint(footprint)
@@ -245,7 +245,7 @@ class HealthFacilityServiceTest {
         // When + Then
         assertError(() -> service.update(ID, request),
                 BusinessRuleException.class, HealthFacilityErrorDescriptor.TOTAL_LAND_AREA_EXCEEDED);
-        verify(repository).findById(ID);
+        verify(repository).findLockedById(ID);
         verifyNoInteractions(mapper);
     }
 
@@ -253,11 +253,11 @@ class HealthFacilityServiceTest {
     @DisplayName(value = "No actualiza un establecimiento inexistente")
     void givenNonExistingId_whenUpdate_thenThrowsNotFound() {
         // Given
-        given(repository.findById(ID)).willReturn(Optional.empty());
+        given(repository.findLockedById(ID)).willReturn(Optional.empty());
         // When + Then
         assertError(() -> service.update(ID, HealthFacilityRequestTestData.anUpdateRequest().build()),
                 ResourceNotFoundException.class, HealthFacilityErrorDescriptor.NOT_FOUND);
-        verify(repository).findById(ID);
+        verify(repository).findLockedById(ID);
         verifyNoInteractions(mapper, communityService, healthFacilityTypeService);
     }
 
@@ -333,27 +333,27 @@ class HealthFacilityServiceTest {
     }
 
     @Test
-    @DisplayName(value = "Obtiene con bloqueo el establecimiento que va a recibir una imagen")
-    void givenExistingId_whenGetByIdForImage_thenUsesLockingQuery() {
+    @DisplayName(value = "Obtiene el establecimiento con bloqueo")
+    void givenExistingId_whenGetLockedById_thenUsesLockingQuery() {
         // Given
         HealthFacility facility = existing();
-        given(repository.findByIdForImage(ID)).willReturn(Optional.of(facility));
+        given(repository.findLockedById(ID)).willReturn(Optional.of(facility));
         // When
-        HealthFacility result = service.getByIdForImageOrThrow(ID);
+        HealthFacility result = service.getLockedByIdOrThrow(ID);
         // Then
         assertThat(result).isSameAs(facility);
-        verify(repository).findByIdForImage(ID);
+        verify(repository).findLockedById(ID);
     }
 
     @Test
-    @DisplayName(value = "Rechaza recibir imágenes para un establecimiento inexistente")
-    void givenNonExistingId_whenGetByIdForImage_thenThrowsNotFound() {
+    @DisplayName(value = "Rechaza bloquear un establecimiento inexistente")
+    void givenNonExistingId_whenGetLockedById_thenThrowsNotFound() {
         // Given
-        given(repository.findByIdForImage(ID)).willReturn(Optional.empty());
+        given(repository.findLockedById(ID)).willReturn(Optional.empty());
         // When + Then
-        assertError(() -> service.getByIdForImageOrThrow(ID),
+        assertError(() -> service.getLockedByIdOrThrow(ID),
                 ResourceNotFoundException.class, HealthFacilityErrorDescriptor.NOT_FOUND);
-        verify(repository).findByIdForImage(ID);
+        verify(repository).findLockedById(ID);
     }
 
     private HealthFacilityRequestTestData.CreateRequestBuilder createRequest() {

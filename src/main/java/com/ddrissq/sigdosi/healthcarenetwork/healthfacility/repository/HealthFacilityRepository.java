@@ -28,6 +28,6 @@ public interface HealthFacilityRepository extends JpaRepository<HealthFacility, 
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT hf FROM HealthFacility hf WHERE hf.id = :id")
-    Optional<HealthFacility> findByIdForImage(UUID id);
+    Optional<HealthFacility> findLockedById(UUID id);
 
 }

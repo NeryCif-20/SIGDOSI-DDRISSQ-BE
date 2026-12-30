@@ -46,7 +46,7 @@ public class HealthFacilityImageServiceImpl implements HealthFacilityImageServic
 
     @Override
     public HealthFacilityImageResponse create(UUID healthFacilityId, HealthFacilityImageCreateRequest request) {
-        HealthFacility healthFacility = healthFacilityService.getByIdForImageOrThrow(healthFacilityId);
+        HealthFacility healthFacility = healthFacilityService.getLockedByIdOrThrow(healthFacilityId);
         int currentCount = repository.countByHealthFacilityId(healthFacilityId);
         if (currentCount >= props.limit()) {
             throw new BusinessRuleException(
@@ -68,7 +68,7 @@ public class HealthFacilityImageServiceImpl implements HealthFacilityImageServic
     @Override
     public void delete(UUID healthFacilityId, UUID id) {
         healthFacilityService.getByIdOrThrow(healthFacilityId);
-        HealthFacilityImage image = repository.findByIdAndHealthFacilityId(id, healthFacilityId)
+        HealthFacilityImage image = repository.findLockedByIdAndHealthFacilityId(id, healthFacilityId)
                 .orElseThrow(() -> new ResourceNotFoundException(HealthFacilityImageErrorDescriptor.NOT_FOUND));
         repository.delete(image);
         eventPublisher.publishEvent(StorageDeletedEvent.builder()

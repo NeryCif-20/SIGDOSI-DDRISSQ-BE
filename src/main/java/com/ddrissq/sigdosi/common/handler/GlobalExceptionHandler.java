@@ -8,11 +8,17 @@ import com.ddrissq.sigdosi.common.exception.ResourceNotFoundException;
 import com.ddrissq.sigdosi.common.file.storage.exception.StorageOperationException;
 import com.ddrissq.sigdosi.common.hash.exception.HashGenerationException;
 import com.ddrissq.sigdosi.common.message.service.MessageService;
+import com.ddrissq.sigdosi.healthcarenetwork.community.error.CommunityErrorDescriptor;
+import com.ddrissq.sigdosi.healthcarenetwork.dms.error.DmsErrorDescriptor;
+import com.ddrissq.sigdosi.healthcarenetwork.healthfacilitytype.error.HealthFacilityTypeErrorDescriptor;
+import com.ddrissq.sigdosi.healthcarenetwork.riss.error.RissErrorDescriptor;
 import com.ddrissq.sigdosi.iam.exception.AuthenticationException;
 import com.ddrissq.sigdosi.iam.exception.AuthorizationException;
 import lombok.RequiredArgsConstructor;
+import org.hibernate.exception.ConstraintViolationException;
 import org.jspecify.annotations.Nullable;
 import org.springframework.beans.TypeMismatchException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.*;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
@@ -41,6 +47,12 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 @RestControllerAdvice
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
+
+    private static final Map<String, ErrorDescriptor> UNIQUE_CONSTRAINTS = Map.of(
+            "dms_name_key", DmsErrorDescriptor.ALREADY_EXISTS,
+            "uq_dms_name", RissErrorDescriptor.ALREADY_EXISTS,
+            "uq_riss_name_territory_sector", CommunityErrorDescriptor.ALREADY_EXISTS,
+            "health_facility_type_code_key", HealthFacilityTypeErrorDescriptor.ALREADY_EXISTS);
 
     private final MessageService messageService;
 
@@ -86,6 +98,22 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         detail.setProperty("code", ex.getCode());
         detail.setProperty("timestamp", Instant.now());
         return detail;
+    }
+
+    /**
+     * The services check uniqueness before writing. This covers requests that pass that check at the same time and
+     * are rejected by the database on flush or commit. Any other violation is left as it is.
+     */
+    @ExceptionHandler(exception = DataIntegrityViolationException.class)
+    public ProblemDetail handleDataIntegrityViolationException(DataIntegrityViolationException ex) {
+        if (ex.getCause() instanceof ConstraintViolationException violation
+                && violation.getConstraintName() != null) {
+            ErrorDescriptor descriptor = UNIQUE_CONSTRAINTS.get(violation.getConstraintName());
+            if (descriptor != null) {
+                return handleResourceAlreadyExistsException(new ResourceAlreadyExistsException(descriptor));
+            }
+        }
+        throw ex;
     }
 
     @ExceptionHandler(exception = BusinessRuleException.class)
